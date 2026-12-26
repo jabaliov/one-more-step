@@ -132,17 +132,23 @@
       <div class="acts"><button class="btn" data-export>Save a backup</button><label class="btn plain">Open a backup<input type="file" accept=".json,application/json" data-import class="sr"></label><button class="btn plain danger" data-reset>Erase everything</button></div><p id="backup-msg" role="status"></p></section>`;
     },
     exam() {
-      const link = "https://etec.gov.sa/en/eservices-catalogue/individual/p-a04fa4d4-429a-4b95-9b7f-c50f0571d07c", ksu = "https://graduatestudies.ksu.edu.sa/en/node/3009";
+      const link = "https://etec.gov.sa/en/eservices-catalogue/individual/p-a04fa4d4-429a-4b95-9b7f-c50f0571d07c", ksu = "https://graduatestudies.ksu.edu.sa/en/node/3009", kau = "https://kau.edu.sa/ar/page/shrt-allgh-alanglyzy-lbramg-aldrasat-alaalya-alakadymy-alaaam-fkt";
+      const scores = (id, rows) => `<table aria-labelledby="${id}"><thead><tr><th>STEP</th><th>IELTS</th><th>TOEFL iBT</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.join("</td><td>")}</td></tr>`).join("")}</tbody></table>`;
       return `<h1>The STEP exam in two minutes</h1><p class="intro">STEP is the Standardized Test for English Proficiency, run by Saudi Arabia’s Education and Training Evaluation Commission (ETEC). Universities, scholarships and some employers use it.</p>
       <section><h2>What is in it</h2><div class="split" role="img" aria-label="Reading 40 percent, grammar 40 percent, listening 20 percent"><div style="flex:40"><b>40%</b>Reading</div><div style="flex:40"><b>40%</b>Grammar</div><div style="flex:20"><b>20%</b>Listening</div></div>
       <p>Reading and grammar decide 80% of your score, so they get most of your practice here. Older guides describe a fourth section, written analysis. The official page no longer lists it.</p></section>
       <section><h2>The practical part</h2><dl class="facts"><div><dt>Format</dt><dd>On a computer, all year</dd></div><div><dt>Fee</dt><dd>150 SAR in the Kingdom, 200 SAR outside it</dd></div><div><dt>Results</dt><dd>3 to 5 working days</dd></div><div><dt>Valid for</dt><dd>3 years</dd></div><div><dt>Change or cancel</dt><dd>Up to 48 hours before</dd></div><div><dt>Bring</dt><dd>National ID or residence permit, passport, or Saudi driving license</dd></div></dl>
       <p class="note">Checked on 26 December 2026 against the <a href="${link}" target="_blank" rel="noopener">official STEP page</a>. Confirm there before you book. ETEC does not list the number of questions or the time limit on that page.</p></section>
       <section><h2>The five steps</h2><div class="levels">${E.STEPS.map(s => `<details ${placed() && E.estimate(S).step.n === s.n ? "open" : ""}><summary><b>${s.n}</b><span>${s.name}</span><small>${s.n === 1 ? "Under 52" : s.from + "–" + s.to}</small></summary><p>${s.can}</p><p><strong>Work on:</strong> ${s.work}</p></details>`).join("")}</div>
-      <p class="note">ETEC does not divide scores into levels. These five steps are this site’s own, cut at scores that appear in the university table below.</p></section>
-      <section><h2>What a score is worth</h2><p>There is no national pass mark; each university sets its own. This is the table King Saud University uses for graduate admission.</p>
-      <table><thead><tr><th>STEP</th><th>IELTS</th><th>TOEFL iBT</th></tr></thead><tbody>${[[100, 7, 94], [97, 6.5, 79], [83, 6, 61], [75, 5.5, 53], [67, 5, 51], [60, 4, 45], [52, 3, 32]].map(r => `<tr><td>${r.join("</td><td>")}</td></tr>`).join("")}</tbody></table>
-      <p class="note">Source: <a href="${ksu}" target="_blank" rel="noopener">King Saud University, Graduate Studies</a>, some rows left out. Other universities convert differently, so check your own program.</p></section>
+      <p class="note">ETEC does not divide scores into levels. These five steps are this site’s own, cut at scores that appear in the King Saud University table below.</p></section>
+      <section><h2>What a score is worth</h2><p>There is no national pass mark; each university sets its own, and two universities can read the same score differently. These are the tables two of them use for graduate admission.</p>
+      <h3 id="ksu">King Saud University</h3>
+      ${scores("ksu", [[100, 7, 94], [97, 6.5, 79], [83, 6, 61], [75, 5.5, 53], [67, 5, 51], [60, 4, 45], [52, 3, 32]])}
+      <p class="note">Source: <a href="${ksu}" target="_blank" rel="noopener">King Saud University, Graduate Studies</a>, some rows left out.</p>
+      <h3 id="kau">King Abdulaziz University</h3>
+      ${scores("kau", [["98 or more", "6.5 or more", "79 or more"], ["83–97", 6, "60–78"], ["69–82", 5.5, "46–59"], ["58–68", 5, "35–45"], ["52–57", 4.5, "32–34"], ["48–51", 4, "28–31"], ["45–47", 3.5, "25–27"]])}
+      <p class="note">Source: <a href="${kau}" target="_blank" rel="noopener">King Abdulaziz University, English requirement for general academic graduate programs</a> (in Arabic), checked on 26 December 2026.</p>
+      <p>These tables compare tests; they are not the score you need. Each program sets its own minimum, so check yours.</p></section>
       <section><h2>How this site works</h2><p>The questions are original and written to match the three official sections. They are not leaked or copied exam questions, and no site can honestly promise you the real ones.</p>
       <p>The recordings are real voices from <a href="https://learningenglish.voanews.com" target="_blank" rel="noopener">Voice of America Learning English</a>, cut into short clips. VOA places its recordings in the public domain; it has no connection to this site.</p>
       <p>Your score is an estimate from which difficulties you get right. It has not been calibrated against real STEP results, so use it to see direction, and trust the range more than the single number.</p>
