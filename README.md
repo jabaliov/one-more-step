@@ -4,6 +4,7 @@ A small website for preparing for STEP, the Saudi Standardized Test for English 
 
 - 650 original questions: 282 grammar, 245 reading (45 texts and 18 charts), 123 listening (41 recordings)
 - 18 short grammar lessons with optional Arabic help, 70 academic words, tap-to-see meanings in reading texts, and guides for reading, listening and exam day
+- A short video for each lesson and guide, played from its own site only when you ask for it
 - Listening uses real recordings, not computer voices. You read all the questions of a recording and hear it once; after you answer, you can replay it and jump to the words behind each answer
 - Five steps by estimated score, a level check, a timed practice exam and a pace drill
 - Corrects its estimate when you enter a real STEP result
@@ -20,6 +21,12 @@ Serve the folder with any static server, for example `python3 -m http.server`, a
 ## Add questions
 
 Add rows at the end of `grammar.js`, `passages.js` or `listening.js`. Write the correct answer first; the app shuffles the choices. A reading item can have a `chart` in place of text; see `figure` in `app.js` for its fields. A “Sentence order” row has a ninth item, the sentences as shown. A recording also needs `at`: for each question, the start second, the end second and the exact words that answer it. Saved progress refers to questions by position, so never reorder or delete existing rows. After changing any file, raise `V` in `sw.js` and every `?v=` in `index.html` to the same number, or visitors keep the old copy.
+
+## Change a video
+
+Open `videos.js` and replace the link between the quotes. On GitHub: open the file, tap the pencil, paste the new link, commit. Links from YouTube, Vimeo and Google Drive work as they are, and so do direct `.mp4` and `.webm` links. An empty link hides the button. No version number needs raising; the new video shows a few minutes after the commit.
+
+The videos are not copied into this project. The grammar ones play from Voice of America Learning English, and the exam skills ones are BBC Learning English videos on YouTube. YouTube sees your visit only after you press Watch.
 
 ## Recordings
 

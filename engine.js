@@ -232,5 +232,25 @@
     return Object.values(m).filter(x => x.n >= 3).sort((a, b) => a.ok / a.n - b.ok / b.n);
   }
 
-  root.Engine = { STEPS, SECTIONS, Q, GROUPS, MIN_DAY, stepOf, estimate, estimateSection, streak, record, key, addDays, daily, placement, mock, section, topic, wordSet, recordWord, speed, pace, reasons, mistakes, dueIds, topics };
+  // Turns a link from videos.js into something the page can play: a file, an embedded player, or a plain link
+  function video(link) {
+    let u; try { u = new URL(String(link || "").trim()); } catch (e) { return null; }
+    if (u.protocol !== "https:") return null;
+    const host = u.hostname.replace(/^(www|m|music)\./, ""), path = u.pathname.split("/").filter(Boolean), to = (kind, src, name) => ({ kind, src, name, link: u.href });
+    if (/^(youtube\.com|youtu\.be|youtube-nocookie\.com)$/.test(host)) {
+      const id = host === "youtu.be" ? path[0] : /^(embed|shorts|live)$/.test(path[0]) ? path[1] : u.searchParams.get("v");
+      if (!/^[\w-]{11}$/.test(id || "")) return to("link", u.href, "YouTube");
+      const t = /^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/.exec(u.searchParams.get("t") || u.searchParams.get("start") || ""), start = t ? (t[1] | 0) * 3600 + (t[2] | 0) * 60 + (t[3] | 0) : 0;
+      return to("embed", `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0${start ? "&start=" + start : ""}`, "YouTube");
+    }
+    if (/^(player\.)?vimeo\.com$/.test(host)) {
+      const i = path.findIndex(x => /^\d+$/.test(x)), h = u.searchParams.get("h") || (i >= 0 && /^[0-9a-f]+$/.test(path[i + 1] || "") ? path[i + 1] : "");
+      return i < 0 ? to("link", u.href, "Vimeo") : to("embed", `https://player.vimeo.com/video/${path[i]}?autoplay=1&dnt=1${h ? "&h=" + h : ""}`, "Vimeo");
+    }
+    if (host === "drive.google.com" && path[0] === "file" && path[2]) return to("embed", `https://drive.google.com/file/d/${encodeURIComponent(path[2])}/preview`, "Google Drive");
+    if (/\.(mp4|m4v|mov|webm)$/i.test(u.pathname)) return /(^|\.)(voa-video-ns\.akamaized\.net|voanews\.(com|eu))$/.test(host) ? { ...to("file", u.href, "Voice of America Learning English"), link: "https://learningenglish.voanews.com" } : to("file", u.href, host);
+    return to("link", u.href, host);
+  }
+
+  root.Engine = { video, STEPS, SECTIONS, Q, GROUPS, MIN_DAY, stepOf, estimate, estimateSection, streak, record, key, addDays, daily, placement, mock, section, topic, wordSet, recordWord, speed, pace, reasons, mistakes, dueIds, topics };
 })(typeof window === "undefined" ? globalThis : window);

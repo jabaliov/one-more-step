@@ -50,5 +50,13 @@ for (const l of LESSONS) assert(AR.lessons[l.id], l.id);
 for (const w of WORDS) assert(AR.words[w[0]], w[0]);
 for (const w in GLOSS) assert(GLOSS[w][0] && GLOSS[w][1] && /^[a-z]+$/.test(w), w);
 { const fs = require("fs"), html = fs.readFileSync(__dirname + "/index.html", "utf8"), sw = fs.readFileSync(__dirname + "/sw.js", "utf8"), v = /const V = (\d+)/.exec(sw)[1];
-  for (const m of html.matchAll(/"([a-z]+\.(?:js|css))(\?v=\d+)?"/g)) { assert.equal(m[2], "?v=" + v, m[1]); assert(sw.includes('"' + m[1] + '"'), m[1] + " missing in sw.js"); } }
+  for (const m of html.matchAll(/"([a-z]+\.(?:js|css))(\?v=\d+)?"/g)) { if (m[1] === "videos.js") assert(!m[2], "videos.js has no version, so a new link shows at once"); else assert.equal(m[2], "?v=" + v, m[1]); assert(sw.includes('"' + m[1] + '"'), m[1] + " missing in sw.js"); } }
+// Every page in Learn has a line in videos.js, and every link can be played
+{ require("./videos.js"); const ids = [...LESSONS, ...GUIDES].map(x => x.id).concat("words"); assert.deepEqual(Object.keys(VIDEOS).sort(), ids.sort());
+  for (const k in VIDEOS) if (VIDEOS[k]) assert(E.video(VIDEOS[k]), "videos.js: the link for " + k + " is not a full https address");
+  const s = l => (E.video(l) || {}).src, y = "https://www.youtube-nocookie.com/embed/DsJ6bMBLUs8?autoplay=1&playsinline=1&rel=0";
+  for (const l of ["https://www.youtube.com/watch?v=DsJ6bMBLUs8&list=x", "https://youtu.be/DsJ6bMBLUs8?si=abc", "https://m.youtube.com/watch?v=DsJ6bMBLUs8", "https://www.youtube.com/shorts/DsJ6bMBLUs8", " https://www.youtube.com/embed/DsJ6bMBLUs8 "]) assert.equal(s(l), y, l);
+  assert.equal(s("https://youtu.be/DsJ6bMBLUs8?t=1m5s"), y + "&start=65"); assert.equal(s("https://youtu.be/DsJ6bMBLUs8?t=65"), y + "&start=65");
+  assert.equal(s("https://vimeo.com/76979871"), "https://player.vimeo.com/video/76979871?autoplay=1&dnt=1"); assert.equal(E.video("https://a.com/b.mp4?x=1").kind, "file"); assert.equal(E.video("https://a.com/lesson").kind, "link");
+  for (const l of ["", undefined, "abc", "javascript:alert(1)", "http://a.com/b.mp4"]) assert.equal(E.video(l), null); }
 console.log("All tests passed");

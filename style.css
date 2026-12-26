@@ -229,6 +229,9 @@ mark{background:var(--mark);color:var(--mark-ink);box-decoration-break:clone;-we
 
 /* Arabic help, word meanings and the small question after a mistake */
 [lang=ar]{font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;line-height:1.85;letter-spacing:0}
+.video{max-width:48rem;margin-bottom:1rem}.video .btn{gap:.5rem}.video .btn svg{width:1.125rem;height:1.125rem;fill:currentColor}
+.video video,.video iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:.5rem;background:#000}.video .note{margin-top:.5rem}.video p+.btn{margin-top:.75rem}
+.acts+.video{margin-top:1.5rem}
 .ar{max-width:48rem;margin-bottom:1rem}
 .ar summary,.add summary,.words summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center;color:var(--teal);font-weight:500;text-decoration:underline;text-underline-offset:.3em}
 .ar summary{justify-content:flex-start;width:max-content;max-width:100%}

@@ -105,7 +105,7 @@
       if (x) {
         const i = L.indexOf(x), nx = L[i + 1], tp = i >= 0 && E.topics(S).find(y => y.topic === x.topic);
         if (!S.read[x.id]) { S.read[x.id] = 1; save(); }
-        return `<a class="back" href="#learn">All lessons</a><h1>${esc(x.topic || x.title)}</h1><p class="intro">${esc(x.sum)}${tp ? ` You have answered ${tp.ok} of ${tp.n} correctly so far.` : ""}</p>${i >= 0 ? arab(window.AR.lessons[x.id]) : ""}<article class="lesson">${blocks(x.body)}</article>
+        return `<a class="back" href="#learn">All lessons</a><h1>${esc(x.topic || x.title)}</h1><p class="intro">${esc(x.sum)}${tp ? ` You have answered ${tp.ok} of ${tp.n} correctly so far.` : ""}</p>${watch(x.id)}${i >= 0 ? arab(window.AR.lessons[x.id]) : ""}<article class="lesson">${blocks(x.body)}</article>
         <div class="acts">${i >= 0 ? `<button class="btn big" data-topic="${esc(x.topic)}">Practice this topic</button>${nx ? `<a class="btn plain" href="#learn/${nx.id}">Next lesson: ${esc(nx.topic)}</a>` : ""}` : `<a class="btn big" href="#practice">Go to Practice</a>`}</div>`;
       }
       const weak = E.topics(S).find(y => y.ok / y.n < .7 && lessonFor(y.topic)), n = L.filter(y => S.read[y.id]).length, known = Object.values(S.words).filter(c => c.box >= 3).length;
@@ -126,7 +126,7 @@
       <section><h2>What you have done</h2><p>${plural(total, "question")} answered, ${right(S.answers)}% correct${total >= 60 ? `. Your first 30: ${right(S.answers.slice(0, 30))}%. Your last 30: ${right(S.answers.slice(-30))}%` : ""}. Current run: ${plural(st, "day")}.</p>
       ${S.tests.length ? `<table><thead><tr><th>Test</th><th>Date</th><th>Correct</th><th>Estimate after</th></tr></thead><tbody>${S.tests.slice().reverse().map(t => `<tr><td>${t.type === "mock" ? "Practice exam" : "Level check"}</td><td>${new Date(t.t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</td><td>${t.right} of ${t.n}</td><td>${t.score}</td></tr>`).join("")}</tbody></table>` : ""}</section>${insight()}${realForm()}` : `<p class="intro">Your score line starts after the level check.</p><a class="btn" href="#today">Go to Today</a>`}
       ${S.setup ? `<section><h2>Your plan</h2>${form(false)}</section>` : ""}
-      ${canOffline ? `<section><h2>Use it without internet</h2><p>Questions and lessons already open offline. The recordings need about 14 MB more.</p><div class="acts"><button class="btn" data-offline>Save the recordings</button></div><p id="off-msg" role="status"></p></section>` : ""}
+      ${canOffline ? `<section><h2>Use it without internet</h2><p>Questions and lessons already open offline. The recordings need about 20 MB more, and the videos always need the internet.</p><div class="acts"><button class="btn" data-offline>Save the recordings</button></div><p id="off-msg" role="status"></p></section>` : ""}
       <section><h2>Your saved progress</h2><p>Everything is saved in this browser only. Nobody else can see it, and it does not follow you to another device by itself. To move from phone to computer, save a backup here and open it there.</p>
       <p>On iPhone and iPad, Safari can clear a site’s data after seven days without a visit. Adding this site to your Home Screen prevents that; the Home Screen version keeps its own progress, so add it before you start or bring a backup.</p>
       <div class="acts"><button class="btn" data-export>Save a backup</button><label class="btn plain">Open a backup<input type="file" accept=".json,application/json" data-import class="sr"></label><button class="btn plain danger" data-reset>Erase everything</button></div><p id="backup-msg" role="status"></p></section>`;
@@ -174,13 +174,24 @@
     return "";
   }
   let deck = null;
+  // One optional video per page in Learn, from videos.js. Nothing loads from another site until it is asked for.
+  const clip = id => E.video(Object(window.VIDEOS)[id]);
+  const watch = id => { const v = clip(id), icon = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.500v15l12-7.500z"/></svg>`;
+    return !v ? "" : `<div class="video">${v.kind === "link" ? `<a class="btn line" href="${esc(v.link)}" target="_blank" rel="noopener">${icon}Watch the video on ${esc(v.name)}</a>` : `<button class="btn line" data-watch="${esc(id)}">${icon}Watch the video</button>`}</div>`; };
+  function roll(b) {
+    const v = clip(b.dataset.watch), box = b.parentNode, open = `<a href="${esc(v.link)}" target="_blank" rel="noopener">${esc(v.name)}</a>`;
+    const fail = () => { box.innerHTML = `<p role="status">${navigator.onLine === false ? "The video needs an internet connection." : `The video did not load. You can look for it at ${open}.`} The lesson below works without it.</p><button class="btn line" data-watch="${esc(b.dataset.watch)}">Try again</button>`; };
+    if (navigator.onLine === false) return fail();
+    box.innerHTML = (v.kind === "file" ? `<video controls playsinline autoplay tabindex="0" aria-label="Video for this lesson" src="${esc(v.src)}"></video>` : `<iframe src="${esc(v.src)}" title="Video for this lesson" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`) + `<p class="note">Video: ${open}</p>`;
+    const x = box.firstChild; if (v.kind === "file") x.onerror = fail; x.focus();
+  }
   function words() {
     if (!deck) deck = { list: E.wordSet(S, cards(), new Date()), i: 0, open: false, knew: 0 };
     const top = `<a class="back" href="#learn">All lessons</a><h1>Words</h1>`, c = deck.list[deck.i], left = cards().filter(w => !(S.words[w[0]] && S.words[w[0]].box >= 3)).length;
     if (!deck.list.length) return top + `<p class="intro">${left ? "Nothing to review right now. Words come back after a few days, so look again tomorrow." : "You have learned every word here."}</p><a class="btn" href="#practice">Go to Practice</a>`;
     if (!c) return top + `<p class="intro">You knew ${deck.knew} of ${deck.list.length}. The others will come back soon.</p><div class="acts"><button class="btn big" data-deck="new">Ten more words</button><a class="btn plain" href="#learn">Done</a></div>`;
     return top + `<p class="intro">Word ${deck.i + 1} of ${deck.list.length}. Say the meaning to yourself, then check.</p><div class="card"><h2 tabindex="-1">${esc(c[0])}</h2><p class="note">${esc(c[1])}</p><p>${esc(c[3])}</p>${deck.open ? `<p class="mean">${esc(c[2])}</p><details class="ar" data-w><summary lang="ar" dir="rtl">المعنى بالعربي</summary><p lang="ar" dir="rtl">${esc(meaning(c[0])[1])}</p></details>` : ""}</div>
-      <div class="acts">${deck.open ? `<button class="btn big" data-deck="yes">I knew it</button><button class="btn plain" data-deck="no">Not yet</button>` : `<button class="btn big" data-deck="open">Show the meaning</button>`}</div>`;
+      <div class="acts">${deck.open ? `<button class="btn big" data-deck="yes">I knew it</button><button class="btn plain" data-deck="no">Not yet</button>` : `<button class="btn big" data-deck="open">Show the meaning</button>`}</div>${deck.i || deck.open ? "" : watch("words")}`;
   }
   function deckAct(k) {
     if (k === "new") deck = null;
@@ -520,6 +531,7 @@
   }
   document.addEventListener("click", e => {
     const b = e.target.closest("button,a"); if (!b) return; const d = b.dataset;
+    if (d.watch) return roll(b);
     if (d.start) { if (d.start === "place" && S.active && S.active.type === "place") return open(); if (S.active && !confirm("Leave the session you started? Checked answers stay saved.")) return; return start(d.start); }
     if (d.sec) { if (S.active && !confirm("Leave the session you started? Checked answers stay saved.")) return; return start("section", d.sec, +d.level); }
     if (d.topic) { if (S.active && !confirm("Leave the session you started? Checked answers stay saved.")) return; return start("topic", d.topic); }
