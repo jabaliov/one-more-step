@@ -1,8 +1,8 @@
 // Run with: node test.js
 const assert = require("assert");
 global.window = global;
-["./grammar.js", "./passages.js", "./engine.js"].forEach(f => require(f));
-const E = Engine, fresh = () => ({ answers: [], days: {}, cards: {}, known: null });
+["./grammar.js", "./passages.js", "./listening.js", "./learn.js", "./engine.js"].forEach(f => require(f));
+const E = Engine, fresh = () => ({ answers: [], days: {}, cards: {}, words: {}, known: null });
 for (const q of Object.values(E.Q)) { assert(new Set(q.opts).size === 4, q.id); assert(q.why && q.stem && q.level >= 1 && q.level <= 5, q.id); }
 // Simulated learners land near their true score after a mock test
 const HARD = [0, 38, 55, 70, 83, 93];
@@ -25,4 +25,9 @@ assert.equal(E.streak(D([]), now), 0); assert.equal(E.streak(D([0]), now), 1); a
 assert.equal(E.streak(D([0, 1, 3, 4]), now), 4); assert.equal(E.streak(D([0, 3, 4]), now), 1); assert.equal(E.streak(D([0, 2, 4]), now), 2);
 // A missed question returns the next day, then leaves after three correct answers
 { const s = fresh(); let t = new Date(2026, 0, 1, 22); E.record(s, "g1", false, t); assert.equal(E.dueIds(s, t).length, 0); for (const g of [1, 3, 7]) { t = E.addDays(t, g); assert.equal(E.dueIds(s, t).length, 1); assert(E.record(s, "g1", true, t)); } assert(!s.cards.g1); }
+// Every recording exists, every grammar topic has a lesson and enough questions
+for (const x of LISTENING) assert(require("fs").existsSync(__dirname + "/audio/" + x.file + ".mp3"), x.file);
+for (const t of new Set(GRAMMAR.map(r => r[1]))) { assert(LESSONS.some(l => l.topic === t), t); assert(E.topic(fresh(), t, new Date()).length >= 5, t); }
+{ const s = fresh(); let t = new Date(2026, 0, 1, 9); const w = E.wordSet(s, WORDS, t); assert.equal(w.length, 10); w.forEach(x => E.recordWord(s, x[0], true, t)); assert(!E.wordSet(s, WORDS, t).some(x => w.includes(x)));
+  for (let i = 0; i < 2; i++) { t = E.addDays(t, 8); E.recordWord(s, w[0][0], true, t); } assert.equal(s.words[w[0][0]].box, 3); E.recordWord(s, w[1][0], false, t); assert(E.wordSet(s, WORDS, t).includes(w[1])); }
 console.log("All tests passed");

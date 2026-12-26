@@ -133,6 +133,10 @@ th,td{text-align:left;padding:.625rem .75rem .625rem 0;border-bottom:1px solid v
 .audio{background:var(--sheet);padding:1.125rem;margin-inline:-1.125rem;display:grid;gap:.75rem;justify-items:start}
 .audio summary{cursor:pointer;color:var(--teal);min-height:2.75rem;display:flex;align-items:center}
 .script p{margin-top:.5rem}
+.player{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;width:100%}
+.player .btn{min-width:12.5rem}
+.player input{flex:1 1 8rem;min-width:0;height:2.75rem;accent-color:var(--teal)}
+#time{font-size:.875rem;font-variant-numeric:tabular-nums;color:var(--soft)}
 .ask h1{font-size:clamp(1.25rem,1.1rem + .8vw,1.625rem);line-height:1.45;font-weight:500;letter-spacing:-.005em;text-wrap:pretty}
 .gap{display:inline-block;width:4.5em;border-bottom:3px solid var(--teal)}
 .opts{display:grid;gap:.625rem;margin-top:1.25rem}
@@ -177,3 +181,31 @@ th,td{text-align:left;padding:.625rem .75rem .625rem 0;border-bottom:1px solid v
 /* Phones: the staircase runs edge to edge */
 @media (max-width:43.99rem){.page>.hero:first-child,main>.hero:first-child{margin-inline:-1.125rem;margin-top:calc(-1rem - env(safe-area-inset-top));padding-top:calc(1.5rem + env(safe-area-inset-top))}}
 .progress>h1{margin-bottom:1.5rem}
+
+/* Learn */
+.list{list-style:none;padding:0;border-top:1px solid var(--line)}
+.list a{display:flex;align-items:center;gap:1rem;min-height:3.5rem;padding:.625rem 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.list a:hover b{text-decoration:underline;text-underline-offset:.2em}
+.list b{display:block;font-weight:500}.list small{display:block}
+.list em{margin-left:auto;font-style:normal;font-size:.875rem;color:var(--ok)}
+.nudge{background:var(--mark);color:var(--mark-ink);padding:1.25rem}
+.nudge .btn{margin-top:1rem;background:var(--mark-ink);border-color:var(--mark-ink);color:var(--mark)}
+.back{display:inline-flex;align-items:center;min-height:2.75rem}
+.lesson{max-width:48rem}
+.lesson>*+*,.rule>*+*{margin-top:1rem}
+.lesson h2{margin-top:2rem}
+.lesson ul:not(.fix),.rule ul:not(.fix){padding-left:1.25rem}
+.lesson li+li,.rule li+li{margin-top:.5rem}
+.scroll{overflow-x:auto}.scroll table{max-width:none}
+.scroll td{vertical-align:top}
+.scroll td:first-child{font-weight:500}
+.fix{list-style:none;padding:0}
+.fix li{border-left:3px solid var(--teal);padding-left:1rem}.fix li+li{margin-top:1.25rem!important}
+.fix .no::before{content:"✗";color:var(--bad);font-weight:700;margin-right:.5rem}.fix .yes::before{content:"✓";color:var(--ok);font-weight:700;margin-right:.5rem}
+.rule{margin-top:.75rem}.rule summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center;color:var(--teal);font-weight:500;text-decoration:underline;text-underline-offset:.2em}
+.rule h2{font-size:1.0625rem}
+.tip{margin-top:1.25rem}
+.card{background:var(--sheet);padding:2rem 1.25rem;max-width:36rem;min-height:15rem}
+.card h2{font-size:2rem}.card h2:focus{outline:none;box-shadow:none}.card p{margin-top:.5rem}
+.card .mean{margin-top:1rem;font-weight:600;font-size:1.1875rem}
+@media (min-width:44rem){.learn .list{display:grid;grid-template-columns:1fr 1fr;column-gap:2.5rem}}

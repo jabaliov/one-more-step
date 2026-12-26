@@ -11,15 +11,15 @@
   const SECTIONS = { reading: { name: "Reading", w: .4 }, grammar: { name: "Grammar", w: .4 }, listening: { name: "Listening", w: .2 } };
   const DAY = 864e5;
 
-  // Question index
+  // Question index. Listening ids start with "a"; "l" was used by clips that no longer exist, so do not reuse it.
   const Q = {}, GROUPS = {};
   root.GRAMMAR.forEach((r, i) => {
     const id = "g" + i;
     Q[id] = { id, sec: "grammar", level: r[0], topic: r[1], stem: r[2], opts: r.slice(3, 7), why: r[7] };
   });
-  [["reading", root.READING, "r"], ["listening", root.LISTENING, "l"]].forEach(([sec, list, p]) => list.forEach((t, i) => {
+  [["reading", root.READING, "r"], ["listening", root.LISTENING, "a"]].forEach(([sec, list, p]) => list.forEach((t, i) => {
     const gid = p + i;
-    GROUPS[gid] = { id: gid, sec, level: t.level, title: t.title, text: t.text, lines: t.lines, qs: [] };
+    GROUPS[gid] = { id: gid, sec, level: t.level, title: t.title, text: t.text, lines: t.lines, file: t.file, src: t.src, qs: [] };
     t.q.forEach((r, j) => {
       const id = gid + "-" + j;
       GROUPS[gid].qs.push(id);
@@ -158,6 +158,18 @@
     const ids = sec === "grammar" ? pickGrammar(state, est, 10, new Set(), t, level) : pickGroups(state, est, sec, sec === "reading" ? 1 : 2, t, level).flatMap(g => g.qs);
     return ids.map(item);
   }
+  function topic(state, name, now) {
+    return rank(grammar.filter(q => q.topic === name), q => q.id, state, 1, now.getTime()).slice(0, 10).map(q => item(q.id));
+  }
+  // Words use the same gaps as missed questions; a word known three times is learned.
+  function wordSet(state, words, now) {
+    const w = state.words, t = now.getTime(), due = words.filter(x => w[x[0]] && w[x[0]].box < 3 && w[x[0]].due <= t), fresh = words.filter(x => !w[x[0]]);
+    return due.concat(fresh).slice(0, 10);
+  }
+  function recordWord(state, word, knew, now) {
+    const c = state.words[word], box = knew ? (c ? c.box + 1 : 1) : 0;
+    state.words[word] = { box: Math.min(3, box), due: +addDays(now, knew ? GAPS[Math.min(2, box)] : 0).setHours(0) };
+  }
   function mistakes(state, now) {
     const due = dueIds(state, now), rest = Object.keys(state.cards).filter(id => Q[id] && !due.includes(id));
     return due.concat(rest).slice(0, 10).sort().map(item);
@@ -168,5 +180,5 @@
     return Object.values(m).filter(x => x.n >= 3).sort((a, b) => a.ok / a.n - b.ok / b.n);
   }
 
-  root.Engine = { STEPS, SECTIONS, Q, GROUPS, MIN_DAY, stepOf, estimate, estimateSection, streak, record, key, addDays, daily, placement, mock, section, mistakes, dueIds, topics };
+  root.Engine = { STEPS, SECTIONS, Q, GROUPS, MIN_DAY, stepOf, estimate, estimateSection, streak, record, key, addDays, daily, placement, mock, section, topic, wordSet, recordWord, mistakes, dueIds, topics };
 })(typeof window === "undefined" ? globalThis : window);
