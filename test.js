@@ -1,7 +1,7 @@
 // Run with: node test.js
 const assert = require("assert");
 global.window = global;
-["./grammar.js", "./passages.js", "./listening.js", "./learn.js", "./engine.js"].forEach(f => require(f));
+["./grammar.js", "./passages.js", "./listening.js", "./learn.js", "./arabic.js", "./engine.js"].forEach(f => require(f));
 const E = Engine, fresh = () => ({ answers: [], days: {}, cards: {}, words: {}, known: null });
 for (const q of Object.values(E.Q)) { assert(new Set(q.opts).size === 4, q.id); assert(q.why && q.stem && q.level >= 1 && q.level <= 5, q.id); }
 // Simulated learners land near their true score after a mock test
@@ -30,4 +30,16 @@ for (const x of LISTENING) assert(require("fs").existsSync(__dirname + "/audio/"
 for (const t of new Set(GRAMMAR.map(r => r[1]))) { assert(LESSONS.some(l => l.topic === t), t); assert(E.topic(fresh(), t, new Date()).length >= 5, t); }
 { const s = fresh(); let t = new Date(2026, 0, 1, 9); const w = E.wordSet(s, WORDS, t); assert.equal(w.length, 10); w.forEach(x => E.recordWord(s, x[0], true, t)); assert(!E.wordSet(s, WORDS, t).some(x => w.includes(x)));
   for (let i = 0; i < 2; i++) { t = E.addDays(t, 8); E.recordWord(s, w[0][0], true, t); } assert.equal(s.words[w[0][0]].box, 3); E.recordWord(s, w[1][0], false, t); assert(E.wordSet(s, WORDS, t).includes(w[1])); }
+// A real result corrects the estimate; without enough answers it becomes the starting point
+{ const s = fresh(), t0 = new Date(2026, 0, 1, 9); E.mock(s, E.estimate(s), t0).forEach(it => E.record(s, it.id, E.Q[it.id].level <= 3, t0)); const was = E.estimate(s).score;
+  s.real = [{ t: +E.addDays(t0, 1), score: was - 9 }]; assert(Math.abs(E.estimate(s).score - (was - 9)) <= 1); assert(Math.abs(E.estimate(s).shift + 9) < 1);
+  const n = fresh(); n.real = [{ t: +t0, score: 81 }]; assert(Math.abs(E.estimate(n).score - 81) <= 1); assert.equal(E.estimate(n).shift, 0); }
+// Pace and reasons only count what was recorded
+{ const s = fresh(), t0 = new Date(2026, 0, 1); for (let i = 0; i < 12; i++) E.record(s, "g" + i, true, t0, 20 + i); assert.equal(E.pace(s).grammar, 26); assert(!E.pace(s).reading); s.answers[0].r = "w"; assert.deepEqual(E.reasons(s), { r: 0, w: 1, h: 0, n: 1 }); assert.equal(E.speed(s, E.estimate(s), t0).length, 10); }
+// Arabic help is complete, and offline file versions match the page
+for (const l of LESSONS) assert(AR.lessons[l.id], l.id);
+for (const w of WORDS) assert(AR.words[w[0]], w[0]);
+for (const w in GLOSS) assert(GLOSS[w][0] && GLOSS[w][1] && /^[a-z]+$/.test(w), w);
+{ const fs = require("fs"), html = fs.readFileSync(__dirname + "/index.html", "utf8"), sw = fs.readFileSync(__dirname + "/sw.js", "utf8"), v = /const V = (\d+)/.exec(sw)[1];
+  for (const m of html.matchAll(/"([a-z]+\.(?:js|css))(\?v=\d+)?"/g)) { assert.equal(m[2], "?v=" + v, m[1]); assert(sw.includes('"' + m[1] + '"'), m[1] + " missing in sw.js"); } }
 console.log("All tests passed");

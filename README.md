@@ -2,10 +2,12 @@
 
 A small website for preparing for STEP, the Saudi Standardized Test for English Proficiency. It finds your level, gives you a short daily set, brings back the questions you miss, and saves your progress in your browser.
 
-- 223 original questions: 125 grammar, 50 reading, 48 listening
-- 16 short grammar lessons, 70 academic words, and guides for reading, listening and exam day
+- 456 original questions: 225 grammar, 150 reading, 81 listening
+- 16 short grammar lessons with optional Arabic help, 70 academic words, tap-to-see meanings in reading texts, and guides for reading, listening and exam day
 - Listening uses real recordings, not computer voices
-- Five steps by estimated score, a level check and a timed practice exam
+- Five steps by estimated score, a level check, a timed practice exam and a pace drill
+- Corrects its estimate when you enter a real STEP result
+- Works offline after the first visit; recordings can be saved too
 - Works on phones, tablets and computers
 - No accounts, no tracking, no build step
 
@@ -17,7 +19,7 @@ Serve the folder with any static server, for example `python3 -m http.server`, a
 
 ## Add questions
 
-Add rows at the end of `grammar.js`, `passages.js` or `listening.js`. Write the correct answer first; the app shuffles the choices. Saved progress refers to questions by position, so never reorder or delete existing rows.
+Add rows at the end of `grammar.js`, `passages.js` or `listening.js`. Write the correct answer first; the app shuffles the choices. Saved progress refers to questions by position, so never reorder or delete existing rows. After changing any file, raise `V` in `sw.js` and every `?v=` in `index.html` to the same number, or visitors keep the old copy.
 
 ## Recordings
 

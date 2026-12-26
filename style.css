@@ -209,3 +209,33 @@ th,td{text-align:left;padding:.625rem .75rem .625rem 0;border-bottom:1px solid v
 .card h2{font-size:2rem}.card h2:focus{outline:none;box-shadow:none}.card p{margin-top:.5rem}
 .card .mean{margin-top:1rem;font-weight:600;font-size:1.1875rem}
 @media (min-width:44rem){.learn .list{display:grid;grid-template-columns:1fr 1fr;column-gap:2.5rem}}
+
+/* Arabic help, word meanings and the small question after a mistake */
+[lang=ar]{font-family:"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;line-height:1.85;letter-spacing:0}
+.ar{max-width:48rem;margin-bottom:1rem}
+.ar summary,.add summary,.words summary{cursor:pointer;min-height:2.75rem;display:flex;align-items:center;color:var(--teal);font-weight:500;text-decoration:underline;text-underline-offset:.3em}
+.ar summary{justify-content:flex-start;width:max-content;max-width:100%}
+.ar ul{list-style:disc;background:var(--sheet);padding:1rem 2.25rem 1rem 1.125rem!important;border-radius:.5rem}
+.ar li+li{margin-top:.375rem!important}
+.card .ar{margin:.5rem 0 0}
+.miss{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.75rem}
+.miss p{flex-basis:100%;font-size:.875rem;color:var(--soft)}
+.miss button{min-height:2.75rem;padding:.375rem .875rem;border:1px solid var(--pencil);border-radius:2rem;background:var(--bg);font-size:.9375rem;cursor:pointer;touch-action:manipulation}
+.miss button[aria-pressed=true]{background:var(--pencil);color:var(--bg)}
+.passage .tap{font-family:Lexend,system-ui,sans-serif;margin-top:.25rem}
+/* iPhone sends taps on plain text only when it looks clickable */
+.txt{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.words,.gloss{font-family:Lexend,system-ui,sans-serif;font-size:1rem;line-height:1.5}
+.words{margin-top:1rem}
+.entry{display:flex;align-items:center;gap:.75rem;border-bottom:1px solid var(--line)}
+.entry p,.gloss p{margin:0;padding:.5rem 0;flex:1}.entry b,.gloss b{margin-right:.375rem}
+.entry span{display:inline-block;margin-left:.375rem}
+.gloss{position:sticky;bottom:-1rem;margin:1rem -1.125rem -1rem;padding:0 1.125rem;background:var(--pencil);color:var(--bg)}
+.gloss:empty{display:none}
+.gloss .entry{border:0}.gloss .btn{color:inherit}
+#clock.over{color:var(--bad)}
+.real{list-style:none;padding:0;max-width:40rem}
+.real li{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
+.add{margin-top:.5rem}.add form{margin-top:.75rem}
+.cols.fit{grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:2.5rem 3rem}
+@media (min-width:44rem){.gloss{margin:1rem -1.5rem -1.5rem;padding:0 1.5rem;bottom:-1.5rem}}

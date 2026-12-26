@@ -47,18 +47,31 @@
     return { score: m, sd: Math.sqrt(v / tot) };
   }
   // Only answers that are a fair measurement count: first tries, or tries after a three-week gap.
-  function estimate(state) {
-    const known = state.known, mean = known || 62, sd = known ? 9 : 24, out = { sections: {} };
-    let score = 0, v = 0, n = 0;
+  function raw(state, known, until) {
+    const mean = known || 62, sd = known ? 9 : 24, out = { sections: {}, score: 0, n: 0 };
+    let v = 0;
     for (const k in SECTIONS) {
-      const a = state.answers.filter(x => x.counts && Q[x.id] && Q[x.id].sec === k).slice(-40).map(x => ({ level: Q[x.id].level, ok: x.ok }));
+      const a = state.answers.filter(x => x.counts && x.t <= until && Q[x.id] && Q[x.id].sec === k).slice(-40).map(x => ({ level: Q[x.id].level, ok: x.ok }));
       const e = estimateSection(a, mean, sd);
-      e.n = a.length; n += a.length;
-      out.sections[k] = e; score += SECTIONS[k].w * e.score; v += (SECTIONS[k].w * e.sd) ** 2;
+      e.n = a.length; out.n += a.length;
+      out.sections[k] = e; out.score += SECTIONS[k].w * e.score; v += (SECTIONS[k].w * e.sd) ** 2;
     }
-    out.score = Math.round(score); out.n = n;
-    const r = 1.3 * Math.sqrt(v);
-    out.lo = Math.max(0, Math.round(score - r)); out.hi = Math.min(100, Math.round(score + r));
+    out.sd = Math.sqrt(v);
+    return out;
+  }
+  // A real STEP result corrects the estimate. With enough answers before that date, the gap between the two is
+  // added to everything after it; with too few, the real score simply becomes the starting point.
+  function basis(state) {
+    const r = (state.real || []).slice().sort((a, b) => b.t - a.t)[0];
+    if (!r) return { known: state.known, shift: 0 };
+    const b = raw(state, state.known, r.t);
+    return b.n >= 20 ? { known: state.known, shift: Math.max(-25, Math.min(25, r.score - b.score)) } : { known: r.score, shift: 0 };
+  }
+  function estimate(state) {
+    const b = basis(state), out = raw(state, b.known, Infinity), lim = x => Math.max(0, Math.min(100, x)), r = 1.3 * out.sd, s = out.score + b.shift;
+    for (const k in out.sections) { const e = out.sections[k]; e.raw = e.score; e.score = lim(e.score + b.shift); }
+    out.shift = b.shift; out.score = Math.round(lim(s));
+    out.lo = Math.round(lim(s - r)); out.hi = Math.round(lim(s + r));
     out.step = stepOf(out.score);
     return out;
   }
@@ -81,11 +94,11 @@
 
   // Missed questions come back after 1, 3, then 7 days.
   const GAPS = [1, 3, 7];
-  function record(state, id, ok, now) {
+  function record(state, id, ok, now, secs) {
     const t = now.getTime();
     let last = 0;
     for (const a of state.answers) if (a.id === id && a.t > last) last = a.t;
-    state.answers.push({ id, ok, t, counts: !last || t - last > 21 * DAY });
+    state.answers.push({ id, ok, t, counts: !last || t - last > 21 * DAY, ...(secs ? { s: Math.round(secs) } : {}) });
     const k = key(now);
     state.days[k] = (state.days[k] || 0) + 1;
     const c = state.cards[id];
@@ -112,7 +125,7 @@
     }).sort((a, b) => a[1] - b[1]).map(p => p[0]);
   }
   const all = Object.values(Q), grammar = all.filter(q => q.sec === "grammar"), groups = Object.values(GROUPS);
-  const wantLevel = (est, sec) => Math.min(5, stepOf(Math.round(est.sections[sec].score)).n + .3);
+  const wantLevel = (est, sec) => Math.min(5, stepOf(Math.round(est.sections[sec].raw)).n + .3);
   function pickGrammar(state, est, n, skip, now, level) {
     return rank(grammar.filter(q => !skip.has(q.id) && (!level || q.level === level)), q => q.id, state, level || wantLevel(est, "grammar"), now).slice(0, n).map(q => q.id);
   }
@@ -170,6 +183,20 @@
     const c = state.words[word], box = knew ? (c ? c.box + 1 : 1) : 0;
     state.words[word] = { box: Math.min(3, box), due: +addDays(now, knew ? GAPS[Math.min(2, box)] : 0).setHours(0) };
   }
+  const speed = (state, est, now) => pickGrammar(state, est, 10, new Set(), now.getTime()).map(item);
+  // Average seconds per question, once there are enough to mean something. Listening is left out: the recording sets its pace.
+  function pace(state) {
+    const avg = f => { const a = state.answers.filter(x => x.s && Q[x.id] && f(Q[x.id])).slice(-60); return a.length ? { n: a.length, s: Math.round(a.reduce((t, x) => t + x.s, 0) / a.length) } : { n: 0, s: 0 }; };
+    const out = {}; for (const k of ["grammar", "reading"]) { const p = avg(q => q.sec === k); if (p.n >= 10) out[k] = p.s; }
+    const t = [...new Set(grammar.map(q => q.topic))].map(name => ({ name, ...avg(q => q.topic === name) })).filter(x => x.n >= 3).sort((a, b) => b.s - a.s);
+    if (out.grammar && t.length >= 2 && t[0].s > out.grammar) out.slow = t[0];
+    return out;
+  }
+  function reasons(state) {
+    const c = { r: 0, w: 0, h: 0, n: 0 };
+    for (const a of state.answers.slice(-300)) if (a.r in c && a.r !== "n") { c[a.r]++; c.n++; }
+    return c;
+  }
   function mistakes(state, now) {
     const due = dueIds(state, now), rest = Object.keys(state.cards).filter(id => Q[id] && !due.includes(id));
     return due.concat(rest).slice(0, 10).sort().map(item);
@@ -180,5 +207,5 @@
     return Object.values(m).filter(x => x.n >= 3).sort((a, b) => a.ok / a.n - b.ok / b.n);
   }
 
-  root.Engine = { STEPS, SECTIONS, Q, GROUPS, MIN_DAY, stepOf, estimate, estimateSection, streak, record, key, addDays, daily, placement, mock, section, topic, wordSet, recordWord, mistakes, dueIds, topics };
+  root.Engine = { STEPS, SECTIONS, Q, GROUPS, MIN_DAY, stepOf, estimate, estimateSection, streak, record, key, addDays, daily, placement, mock, section, topic, wordSet, recordWord, speed, pace, reasons, mistakes, dueIds, topics };
 })(typeof window === "undefined" ? globalThis : window);
