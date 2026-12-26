@@ -1,0 +1,172 @@
+// Scoring, scheduling and question picking. No page code here, so tests can run it in Node.
+(function (root) {
+  const STEPS = [
+    { n: 1, name: "Starter", from: 0, to: 51, can: "You understand short, simple sentences about everyday life.", work: "Present and past tenses, a/an/the, basic prepositions, and short texts about daily life." },
+    { n: 2, name: "Building", from: 52, to: 66, can: "You follow clear everyday English and find facts in a simple text.", work: "Present perfect, modals, comparatives, and finding details quickly in a text." },
+    { n: 3, name: "Capable", from: 67, to: 82, can: "You catch the main idea of most texts and handle common grammar well.", work: "Conditionals, passive, reported speech, and guessing a word from its context." },
+    { n: 4, name: "Strong", from: 83, to: 96, can: "You read longer academic texts and understand what is implied.", work: "Inversion, perfect forms, relative clauses, and inference questions." },
+    { n: 5, name: "Expert", from: 97, to: 100, can: "You make very few mistakes, even with formal and abstract English.", work: "The subjunctive, rare structures, the author’s attitude, and staying accurate under time." }
+  ];
+  const stepOf = s => STEPS.find(x => s <= x.to) || STEPS[4];
+  const SECTIONS = { reading: { name: "Reading", w: .4 }, grammar: { name: "Grammar", w: .4 }, listening: { name: "Listening", w: .2 } };
+  const DAY = 864e5;
+
+  // Question index
+  const Q = {}, GROUPS = {};
+  root.GRAMMAR.forEach((r, i) => {
+    const id = "g" + i;
+    Q[id] = { id, sec: "grammar", level: r[0], topic: r[1], stem: r[2], opts: r.slice(3, 7), why: r[7] };
+  });
+  [["reading", root.READING, "r"], ["listening", root.LISTENING, "l"]].forEach(([sec, list, p]) => list.forEach((t, i) => {
+    const gid = p + i;
+    GROUPS[gid] = { id: gid, sec, level: t.level, title: t.title, text: t.text, lines: t.lines, qs: [] };
+    t.q.forEach((r, j) => {
+      const id = gid + "-" + j;
+      GROUPS[gid].qs.push(id);
+      Q[id] = { id, sec, level: t.level, topic: sec === "reading" ? "Reading" : "Listening", stem: r[0], opts: r.slice(1, 5), why: r[5], group: gid };
+    });
+  }));
+
+  // Estimate: how likely each score is, given which difficulties were answered correctly.
+  // Difficulty points are the author's judgement, not official ETEC data. Guessing (1 in 4) is allowed for.
+  const HARD = [0, 38, 55, 70, 83, 93], SPREAD = 7;
+  function estimateSection(ans, mean, sd) {
+    let tot = 0, m = 0, v = 0; const grid = [];
+    for (let s = 20; s <= 100; s++) {
+      let lp = -((s - mean) ** 2) / (2 * sd * sd);
+      for (const a of ans) {
+        const p = .25 + .74 / (1 + Math.exp(-(s - HARD[a.level]) / SPREAD));
+        lp += Math.log(a.ok ? p : 1 - p);
+      }
+      grid.push([s, lp]);
+    }
+    const top = Math.max(...grid.map(g => g[1]));
+    for (const g of grid) { g[1] = Math.exp(g[1] - top); tot += g[1]; m += g[0] * g[1]; }
+    m /= tot;
+    for (const g of grid) v += g[1] * (g[0] - m) ** 2;
+    return { score: m, sd: Math.sqrt(v / tot) };
+  }
+  // Only answers that are a fair measurement count: first tries, or tries after a three-week gap.
+  function estimate(state) {
+    const known = state.known, mean = known || 62, sd = known ? 9 : 24, out = { sections: {} };
+    let score = 0, v = 0, n = 0;
+    for (const k in SECTIONS) {
+      const a = state.answers.filter(x => x.counts && Q[x.id] && Q[x.id].sec === k).slice(-40).map(x => ({ level: Q[x.id].level, ok: x.ok }));
+      const e = estimateSection(a, mean, sd);
+      e.n = a.length; n += a.length;
+      out.sections[k] = e; score += SECTIONS[k].w * e.score; v += (SECTIONS[k].w * e.sd) ** 2;
+    }
+    out.score = Math.round(score); out.n = n;
+    const r = 1.3 * Math.sqrt(v);
+    out.lo = Math.max(0, Math.round(score - r)); out.hi = Math.min(100, Math.round(score + r));
+    out.step = stepOf(out.score);
+    return out;
+  }
+
+  const key = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
+  const MIN_DAY = 5;
+  // One missed day in any seven is a rest day and does not break the streak.
+  function streak(days, now) {
+    let n = 0, sinceMiss = 99, d = addDays(now, 0);
+    if ((days[key(d)] || 0) >= MIN_DAY) n++;
+    for (let i = 1; i < 2000; i++) {
+      d = addDays(now, -i);
+      if ((days[key(d)] || 0) >= MIN_DAY) { n++; sinceMiss++; }
+      else if (sinceMiss >= 6) sinceMiss = 0;
+      else break;
+    }
+    return n;
+  }
+
+  // Missed questions come back after 1, 3, then 7 days.
+  const GAPS = [1, 3, 7];
+  function record(state, id, ok, now) {
+    const t = now.getTime();
+    let last = 0;
+    for (const a of state.answers) if (a.id === id && a.t > last) last = a.t;
+    state.answers.push({ id, ok, t, counts: !last || t - last > 21 * DAY });
+    const k = key(now);
+    state.days[k] = (state.days[k] || 0) + 1;
+    const c = state.cards[id];
+    let recovered = false;
+    if (!ok) state.cards[id] = { box: 0, due: +addDays(now, 1).setHours(0) };
+    else if (c) {
+      recovered = true;
+      if (c.box >= GAPS.length - 1) delete state.cards[id];
+      else state.cards[id] = { box: c.box + 1, due: +addDays(now, GAPS[c.box + 1]).setHours(0) };
+    }
+    return recovered;
+  }
+
+  const rnd = a => a[Math.floor(Math.random() * a.length)];
+  function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  const item = id => ({ id, ord: shuffle([0, 1, 2, 3]) });
+  function lastSeen(state) { const m = {}; for (const a of state.answers) m[a.id] = Math.max(m[a.id] || 0, a.t); return m; }
+  function rank(list, idOf, state, want, now) {
+    const seen = lastSeen(state);
+    return list.map(x => {
+      const t = seen[idOf(x)];
+      const old = t ? 6 + 6 / (1 + (now - t) / DAY / 5) : 0;
+      return [x, Math.abs(x.level - want) + old + Math.random() * .7];
+    }).sort((a, b) => a[1] - b[1]).map(p => p[0]);
+  }
+  const all = Object.values(Q), grammar = all.filter(q => q.sec === "grammar"), groups = Object.values(GROUPS);
+  const wantLevel = (est, sec) => Math.min(5, stepOf(Math.round(est.sections[sec].score)).n + .3);
+  function pickGrammar(state, est, n, skip, now, level) {
+    return rank(grammar.filter(q => !skip.has(q.id) && (!level || q.level === level)), q => q.id, state, level || wantLevel(est, "grammar"), now).slice(0, n).map(q => q.id);
+  }
+  function pickGroups(state, est, sec, n, now, level) {
+    return rank(groups.filter(g => g.sec === sec && (!level || g.level === level)), g => g.qs[0], state, level || wantLevel(est, sec), now).slice(0, n);
+  }
+  const dueIds = (state, now) => Object.keys(state.cards).filter(id => Q[id] && state.cards[id].due <= now.getTime()).sort((a, b) => state.cards[a].due - state.cards[b].due);
+
+  function daily(state, est, n, now) {
+    // Give the set to whichever section has had less than its share of practice so far.
+    const count = s => state.answers.filter(a => Q[a.id] && Q[a.id].sec === s).length / SECTIONS[s].w;
+    // A five-question day has room for a whole reading text only when nothing else is added.
+    const readingOnly = n <= 5 && count("reading") <= Math.min(count("grammar"), count("listening"));
+    const due = readingOnly ? [] : dueIds(state, now).slice(0, Math.floor(n * .3)), ids = [], skip = new Set(due);
+    let room = n - due.length;
+    const extra = { reading: 0, listening: 0 };
+    const sets = [];
+    for (let guard = 0; guard < 4 && room >= 3; guard++) {
+      const order = ["reading", "listening"].sort((a, b) => count(a) + extra[a] - count(b) - extra[b]);
+      if (n <= 5 && (sets.length || count("grammar") < count(order[0]))) break;
+      if (sets.length >= Math.max(1, Math.floor(n / 10))) break;
+      const sec = order.find(s => (s === "reading" ? 5 : 3) <= room); if (!sec) break;
+      const g = pickGroups(state, est, sec, 6, now.getTime()).find(x => !sets.includes(x) && !x.qs.some(q => skip.has(q)));
+      if (!g) break;
+      sets.push(g); room -= g.qs.length; extra[sec] += g.qs.length / SECTIONS[sec].w;
+    }
+    ids.push(...pickGrammar(state, est, room, skip, now.getTime()));
+    sets.forEach(g => ids.push(...g.qs));
+    ids.push(...due.sort());
+    return ids.map(item);
+  }
+  function fixedTest(state, est, perLevel, readingLevels, listeningLevels, now) {
+    const t = now.getTime(), ids = [];
+    for (let l = 1; l <= 5; l++) ids.push(...pickGrammar(state, est, perLevel, new Set(), t, l));
+    readingLevels.forEach(l => ids.push(...pickGroups(state, est, "reading", 1, t, l)[0].qs));
+    listeningLevels.forEach(l => ids.push(...pickGroups(state, est, "listening", 1, t, l)[0].qs));
+    return ids.map(item);
+  }
+  const placement = (s, e, now) => fixedTest(s, e, 2, [2, 4], [2, 4], now);
+  const mock = (s, e, now) => fixedTest(s, e, 4, [2, 3, 4, 5], [rnd([1, 2]), 3, rnd([4, 5])], now);
+  function section(state, est, sec, level, now) {
+    const t = now.getTime();
+    const ids = sec === "grammar" ? pickGrammar(state, est, 10, new Set(), t, level) : pickGroups(state, est, sec, sec === "reading" ? 1 : 2, t, level).flatMap(g => g.qs);
+    return ids.map(item);
+  }
+  function mistakes(state, now) {
+    const due = dueIds(state, now), rest = Object.keys(state.cards).filter(id => Q[id] && !due.includes(id));
+    return due.concat(rest).slice(0, 10).sort().map(item);
+  }
+  function topics(state) {
+    const m = {};
+    for (const a of state.answers.slice(-300)) { const q = Q[a.id]; if (!q) continue; (m[q.topic] = m[q.topic] || { topic: q.topic, n: 0, ok: 0 }).n++; if (a.ok) m[q.topic].ok++; }
+    return Object.values(m).filter(x => x.n >= 3).sort((a, b) => a.ok / a.n - b.ok / b.n);
+  }
+
+  root.Engine = { STEPS, SECTIONS, Q, GROUPS, MIN_DAY, stepOf, estimate, estimateSection, streak, record, key, addDays, daily, placement, mock, section, mistakes, dueIds, topics };
+})(typeof window === "undefined" ? globalThis : window);
