@@ -16,7 +16,9 @@ modals: ["بعد can وmust وshould يأتي الفعل مجردًا بدون t
 conditionals: ["حقيقة دائمة: مضارع في الجزأين.", "احتمال حقيقي: مضارع بعد if، وwill في الجزء الثاني.", "خيال عن الحاضر: ماضٍ بعد if، وwould في الجزء الثاني.", "ندم على الماضي: had done بعد if، وwould have done في الجزء الثاني.", "لا تضع will بعد if مباشرة.", "بعد I wish استخدم الماضي للتمني الآن، وhad done للندم."],
 passive: ["استخدم المبني للمجهول عندما يقع الفعل على الفاعل النحوي ولا يقوم به هو.", "التركيب ثابت: فعل be بالزمن المطلوب، ثم التصريف الثالث: is cleaned, was cleaned, will be cleaned.", "إذا كان العمل جاريًا أضف being: is being repaired.", "أفعال مثل happen وarrive لا تُبنى للمجهول."],
 clauses: ["‏who للأشخاص، وwhich للأشياء، وwhose للملكية، وwhere للمكان.", "‏what تعني «الشيء الذي»: What you said is true.", "لا تكرر الضمير العائد كما في العربية: The city which I live in، بدون it.", "بعد حرف الجر استخدم which أو whom، ولا تستخدم that.", "بين فاصلتين لا نستخدم that."],
-"reported-speech": ["عند نقل كلام شخص بعد said يرجع الزمن خطوة للوراء: am تصبح was، وwill تصبح would.", "تتغير كلمات الزمن أيضًا: tomorrow تصبح the next day.", "السؤال المنقول يأخذ ترتيب الجملة العادية وبدون did: He asked me where I lived.", "سؤال نعم أو لا يأخذ if أو whether.", "‏tell يأتي بعدها الشخص مباشرة، وsay لا يأتي بعدها الشخص مباشرة."]
+"reported-speech": ["عند نقل كلام شخص بعد said يرجع الزمن خطوة للوراء: am تصبح was، وwill تصبح would.", "تتغير كلمات الزمن أيضًا: tomorrow تصبح the next day.", "السؤال المنقول يأخذ ترتيب الجملة العادية وبدون did: He asked me where I lived.", "سؤال نعم أو لا يأخذ if أو whether.", "‏tell يأتي بعدها الشخص مباشرة، وsay لا يأتي بعدها الشخص مباشرة."],
+"sentence-order": ["ابدأ بالجملة التي تقدّم الموضوع، وتكون مفهومة وحدها.", "الجملة التي تبدأ بـ it أو they أو this تأتي بعد الشيء الذي تشير إليه.", "كلمات مثل first وthen وfinally تدلك على الترتيب، وas a result تأتي بعد السبب.", "احذف الخيارات التي تبدأ بجملة خاطئة، ثم ابحث عن جملتين لا بد أن تكونا متتاليتين."],
+punctuation: ["الفاصلة وحدها لا تربط جملتين كاملتين. استخدم نقطة أو فاصلة منقوطة أو كلمة ربط.", "‏its للملكية بدون فاصلة علوية، وit’s اختصار it is.", "للمالك الواحد: the girl’s bag، ولأكثر من واحد: the girls’ bags.", "أسماء المدن والأيام والأشهر واللغات تبدأ بحرف كبير."]
 },
 words: {}
 };
@@ -325,5 +327,63 @@ heirs|people who receive something after a death|ورثة
 complications|things that make a situation difficult|تعقيدات
 judging|forming an opinion|الحكم على
 loans|things lent for a time|إعارات
-ownership|having something as your own|ملكية`
+ownership|having something as your own|ملكية
+keeper|a person who looks after something|حارس، قيّم
+flame|the bright part of a fire|لهب
+rough|with high waves, not calm|هائج
+sailors|people who work on ships|بحّارة
+canals|rivers made by people|قنوات مائية
+pole|a long thin stick|عمود، عصا طويلة
+trunk|the thick main part of a tree|جذع
+beam|a long piece of wood in a building|عارضة خشبية
+drift|be carried slowly by water|ينجرف
+currents|movements of water in one direction|تيارات
+ponds|small areas of still water|بِرك
+dams|walls that hold back a river|سدود
+polluted|made dirty|ملوّث
+hook|a bent piece used to catch things|خطّاف
+rubber|a soft material that stretches|مطاط
+dived|moved down fast through the air|انقضّت
+runway|the road where planes take off|مدرج الطائرات
+compass|a tool that shows north|بوصلة
+magnetic|having the power of a magnet|مغناطيسي
+barrels|large round containers|براميل
+goods|things made to be sold|بضائع
+deck|the open top floor of a ship|سطح السفينة
+cranes|tall machines that lift heavy things|رافعات
+dock|the place where ships are loaded|رصيف الميناء
+zones|areas with the same time|مناطق (زمنية)
+objected|said they did not agree|اعترضوا
+marsh|soft wet land|مستنقع
+shallow|not deep|ضحل
+sponge|a soft thing that takes in water|إسفنجة
+drain|take the water out of|يصرّف المياه من
+reeds|tall plants that grow near water|قصب
+decay|break down slowly|يتحلل
+restored|brought back to its earlier state|مُستعاد
+complaints|statements that something is wrong|شكاوى
+uncertainty|not knowing what will happen|عدم اليقين
+unbearable|too bad to accept|لا يُحتمل
+cement|the powder that holds concrete together|إسمنت
+limestone|a white or gray rock|حجر جيري
+volcanic|coming from a volcano|بركاني
+rust|turn brown because of water and air|يصدأ
+patent|the legal right to an invention|براءة اختراع
+coincidences|things that happen together by chance|مصادفات
+simultaneous|happening at the same time|متزامن
+ripen|become ready|ينضج
+ornament|something used only as decoration|زينة
+flatters|makes us feel better than we are|يتملّق
+shepherd|a person who looks after sheep|راعي غنم
+astronomers|scientists who study stars|علماء الفلك
+exhausted|extremely tired|منهك
+orbit|the path of an object around a planet|مدار
+remedy|a way to solve a problem|علاج، حل
+endure|suffer something for a time|يتحمّل
+resembles|is similar to|يشبه
+voluntary|done by choice|اختياري
+plentiful|existing in large amounts|وفير
+survivors|those who are left at the end|الناجون
+oddity|something strange|أمر غريب
+accordingly|in a way that fits|وفقًا لذلك`
   .split("\n").forEach(x => { const [w, en, ar] = x.split("|"); window.GLOSS[w] = [en, ar]; });

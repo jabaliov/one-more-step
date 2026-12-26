@@ -92,12 +92,12 @@
       const est = E.estimate(S), miss = Object.keys(S.cards).length, due = E.dueIds(S, new Date()).length, weak = E.topics(S).filter(t => t.ok / t.n < .7).slice(0, 3);
       const row = (sec, desc) => { const cur = E.stepOf(Math.round(est.sections[sec].score)).n; return `<section class="prac"><div><h2>${E.SECTIONS[sec].name}</h2><p>${desc}</p></div><div class="pick" role="group" aria-label="${E.SECTIONS[sec].name} by step">${E.STEPS.map(s => `<button data-sec="${sec}" data-level="${s.n}" class="${placed() && s.n === cur ? "cur" : ""}" aria-label="Step ${s.n}, ${s.name}${placed() && s.n === cur ? ", your step" : ""}"><b>${s.n}</b></button>`).join("")}</div></section>`; };
       return `<h1>Practice</h1><p class="intro">Pick a section and a step.${placed() ? " Your own step is highlighted; one above it is where you learn fastest." : ""}</p>
-      ${row("reading", "One text, five questions. 40% of the exam.")}${row("grammar", "Ten sentences to complete. 40% of the exam.")}${row("listening", "Two recordings, six questions. Each plays once, then you can hear the answers again. 20% of the exam.")}
+      ${row("reading", "One text and one chart, about six questions. 40% of the exam.")}${row("grammar", "Ten questions: gaps, sentence order and punctuation. 40% of the exam.")}${row("listening", "Two recordings, six questions. Each plays once, then you can hear the answers again. 20% of the exam.")}
       <div class="cols fit"><section class="lead"><h2>Your mistakes</h2><p>${miss ? `${plural(miss, "question")} waiting${due ? `, ${due} due now` : ""}. Answer one correctly three times, days apart, and it leaves the list.` : "Nothing here yet. Questions you miss will come back until you own them."}</p>
         ${weak.length ? `<p>Weakest so far: ${weak.map(t => `<strong>${esc(t.topic)}</strong> (${t.ok} of ${t.n})`).join(", ")}.</p>` : ""}
         ${miss ? `<button class="btn" data-start="mistakes">Review mistakes</button>` : ""}</section>
       <section class="lead"><h2>Against the clock</h2><p>Ten grammar questions, 40 seconds each. Going over costs nothing; you just see which ones were slow.</p><button class="btn" data-start="speed">Start ten quick ones</button></section>
-      <section class="lead"><h2>Practice exam</h2><p>49 questions in the real proportions, 60 minutes, no answers until the end. Each recording plays once, and the result lets you hear where the answers were. ETEC does not publish its timing, so the 60 minutes is this site’s own pace.</p><button class="btn" data-start="mock">Start the practice exam</button></section></div>`;
+      <section class="lead"><h2>Practice exam</h2><p>About 50 questions in the real proportions, with charts and sentence order, 60 minutes, no answers until the end. Each recording plays once, and the result lets you hear where the answers were. ETEC does not publish its timing, so the 60 minutes is this site’s own pace.</p><button class="btn" data-start="mock">Start the practice exam</button></section></div>`;
     },
     learn(id) {
       const L = window.LESSONS, G = window.GUIDES, x = L.concat(G).find(y => y.id === id);
@@ -136,7 +136,7 @@
       const scores = (id, rows) => `<table aria-labelledby="${id}"><thead><tr><th>STEP</th><th>IELTS</th><th>TOEFL iBT</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r.join("</td><td>")}</td></tr>`).join("")}</tbody></table>`;
       return `<h1>The STEP exam in two minutes</h1><p class="intro">STEP is the Standardized Test for English Proficiency, run by Saudi Arabia’s Education and Training Evaluation Commission (ETEC). Universities, scholarships and some employers use it.</p>
       <section><h2>What is in it</h2><div class="split" role="img" aria-label="Reading 40 percent, grammar 40 percent, listening 20 percent"><div style="flex:40"><b>40%</b>Reading</div><div style="flex:40"><b>40%</b>Grammar</div><div style="flex:20"><b>20%</b>Listening</div></div>
-      <p>Reading and grammar decide 80% of your score, so they get most of your practice here. Older guides describe a fourth section, written analysis. The official page no longer lists it.</p></section>
+      <p>Reading and grammar decide 80% of your score, so they get most of your practice here. Test takers also report charts in the reading section, and sentence order and punctuation in the grammar section. Older guides describe a fourth section, written analysis. The official page no longer lists it.</p></section>
       <section><h2>The practical part</h2><dl class="facts"><div><dt>Format</dt><dd>On a computer, all year</dd></div><div><dt>Fee</dt><dd>150 SAR in the Kingdom, 200 SAR outside it</dd></div><div><dt>Results</dt><dd>3 to 5 working days</dd></div><div><dt>Valid for</dt><dd>3 years</dd></div><div><dt>Change or cancel</dt><dd>Up to 48 hours before</dd></div><div><dt>Bring</dt><dd>National ID or residence permit, passport, or Saudi driving license</dd></div></dl>
       <p class="note">Checked on 26 December 2026 against the <a href="${link}" target="_blank" rel="noopener">official STEP page</a>. Confirm there before you book. ETEC does not list the number of questions or the time limit on that page.</p></section>
       <section><h2>The five steps</h2><div class="levels">${E.STEPS.map(s => `<details ${placed() && E.estimate(S).step.n === s.n ? "open" : ""}><summary><b>${s.n}</b><span>${s.name}</span><small>${s.n === 1 ? "Under 52" : s.from + "–" + s.to}</small></summary><p>${s.can}</p><p><strong>Work on:</strong> ${s.work}</p></details>`).join("")}</div>
@@ -149,7 +149,7 @@
       ${scores("kau", [["98 or more", "6.5 or more", "79 or more"], ["83–97", 6, "60–78"], ["69–82", 5.5, "46–59"], ["58–68", 5, "35–45"], ["52–57", 4.5, "32–34"], ["48–51", 4, "28–31"], ["45–47", 3.5, "25–27"]])}
       <p class="note">Source: <a href="${kau}" target="_blank" rel="noopener">King Abdulaziz University, English requirement for general academic graduate programs</a> (in Arabic), checked on 26 December 2026.</p>
       <p>These tables compare tests; they are not the score you need. Each program sets its own minimum, so check yours.</p></section>
-      <section><h2>How this site works</h2><p>The questions are original and written to match the three official sections. They are not leaked or copied exam questions, and no site can honestly promise you the real ones.</p>
+      <section><h2>How this site works</h2><p>The questions are original and written to match the three official sections. They are not leaked or copied exam questions, and no site can honestly promise you the real ones. The charts use invented numbers.</p>
       <p>The recordings are real voices from <a href="https://learningenglish.voanews.com" target="_blank" rel="noopener">Voice of America Learning English</a>, cut into short clips. VOA places its recordings in the public domain; it has no connection to this site.</p>
       <p>Your score is an estimate from which difficulties you get right. It has not been calibrated against real STEP results, so use it to see direction, and trust the range more than the single number.</p>
       <p>To keep you going, the site uses a daily target, a streak with rest days, your own reason, and a visible gap to the next step. One More Step is not connected to ETEC.</p></section>`;
@@ -304,9 +304,10 @@
     if (q.sec === "listening") return listening(top);
     hush();
     const newText = g && prev !== q.group, scroll = $(".passage") ? $(".passage").scrollTop : 0;
-    const left = g ? `<article class="passage" tabindex="0" aria-label="Reading text"><h2>${esc(g.title)}</h2>${test ? "" : `<p class="note tap">Tap a word to see its meaning.</p>`}${g.text.map(p => `<p class="txt">${esc(p)}</p>`).join("")}${test ? "" : `${glossary(g)}<div class="gloss" role="status"></div>`}</article>` : "";
+    const left = g ? `<article class="passage" tabindex="0" aria-label="${g.chart ? "Chart" : "Reading text"}"><h2>${esc(g.title)}</h2>${test || !g.text.length ? "" : `<p class="note tap">Tap a word to see its meaning.</p>`}${g.chart ? figure(g.chart) : ""}${g.text.map((p, i) => `<p class="txt">${g.text.length > 1 ? `<span class="pn">${i + 1}</span>` : ""}${esc(p)}</p>`).join("")}${test || !g.text.length ? "" : `${glossary(g)}<div class="gloss" role="status"></div>`}</article>` : "";
     main.innerHTML = `<div class="sess ${left ? "with" : ""}">${header(a.i, a.i, done)}
     <div class="work">${left}<div class="ask"><h1 id="stem">${esc(q.stem).replace("____", `<span class="gap"><span class="sr">blank</span></span>`)}</h1>
+      ${q.lines ? lines(q) : ""}
       ${choices(a.i, "stem", done)}
       ${done ? `${verdict(q, pick)}${pick !== 0 && lessonFor(q.topic) ? `<details class="rule"><summary>Read the rule: ${esc(q.topic)}</summary>${arab(window.AR.lessons[lessonFor(q.topic).id])}${blocks(lessonFor(q.topic).body)}</details>` : ""}` : ""}
       <div class="acts">${test && a.i ? `<button class="btn plain" data-back>Back</button>` : ""}<button class="btn big" data-next ${pick === null && a.type !== "mock" ? "disabled" : ""}>${!test && !done ? "Check" : a.i === a.items.length - 1 ? "Finish" : pick === null && a.type === "mock" ? "Skip" : "Next"}</button></div></div></div></div>`;
@@ -349,6 +350,25 @@
     if (a.items.length) return finish();
     S.active = null; save(); close(); render(); window.scrollTo(0, 0);
   }
+  // Charts in reading questions are printed figures, as in the exam: no tooltips, and a hidden table for screen readers.
+  // {kind: "bars" | "line" | "table", unit, x: labels, series: [[name, values]], max, step}
+  function figure(c) {
+    const cell = v => c.unit === "%" ? v + "%" : v.toLocaleString("en-US"), many = c.series.length > 1;
+    const table = `<table><thead><tr><th scope="col">${esc(c.head || "")}</th>${c.series.map(s => `<th scope="col">${esc(s[0])}</th>`).join("")}</tr></thead><tbody>${c.x.map((x, i) => `<tr><th scope="row">${esc(x)}</th>${c.series.map(s => `<td>${cell(s[1][i])}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    const note = `<figcaption>${esc(c.note)}</figcaption>`;
+    if (c.kind === "table") return `<figure class="fig">${note}<div class="scroll">${table}</div></figure>`;
+    const key = many ? `<ul class="key" aria-hidden="true">${c.series.map((s, i) => `<li class="s${i}">${esc(s[0])}</li>`).join("")}</ul>` : "";
+    const W = 360, H = 250, L = 40, T = 12, B = 30, w = W - L - 6, h = H - T - B, y = v => T + h - h * v / c.max, slot = w / c.x.length;
+    let g = "";
+    for (let v = 0; v <= c.max; v += c.step) g += `<line class="${v ? "grid" : "base"}" x1="${L}" x2="${W - 6}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${cell(v)}</text>`;
+    c.x.forEach((x, i) => { g += `<text x="${L + slot * (i + .5)}" y="${H - 8}" text-anchor="middle">${esc(x)}</text>`; });
+    if (c.kind === "bars") {
+      const bw = Math.min(24, (slot * .72 - 2 * (c.series.length - 1)) / c.series.length), all = bw * c.series.length + 2 * (c.series.length - 1);
+      c.series.forEach((s, k) => s[1].forEach((v, i) => { const x = L + slot * (i + .5) - all / 2 + k * (bw + 2), t = y(v), r = Math.min(4, h * v / c.max); g += `<path class="s${k}" d="M${x} ${T + h}V${t + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${T + h}z"/>`; }));
+    } else c.series.forEach((s, k) => { const p = s[1].map((v, i) => [L + slot * (i + .5), y(v)]); g += `<polyline class="s${k}" points="${p.map(q => q.join()).join(" ")}"/>${p.map(q => `<circle class="s${k}" cx="${q[0]}" cy="${q[1]}" r="4"/>`).join("")}`; });
+    return `<figure class="fig">${note}${key}<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg><div class="sr">${table}</div></figure>`;
+  }
+  const lines = q => `<ol class="lines">${q.lines.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`;
   // One optional tap that says what went wrong; Progress adds the answers up
   function missed(q) {
     const x = S.answers.findLast(y => y.id === q.id), why = { r: { grammar: "Didn’t know the rule", reading: "Misread the text", listening: "Didn’t catch it" }[q.sec], w: "Didn’t know a word", h: "Rushed" };
@@ -423,7 +443,7 @@
     const wrong = a.items.map((it, i) => [E.Q[it.id], a.picks[i]]).filter(x => x[1] !== 0);
     main.innerHTML = `<section class="hero pop"><h1 tabindex="-1">${head}</h1><p>${bits.join(" ")}</p>${stairs(est, S.setup && S.setup.target)}${secs ? `<ul class="secs">${secs}</ul>` : ""}</section>
       <div class="acts center"><a class="btn big" href="#today">${a.type === "place" ? "See today’s plan" : "Done"}</a>${a.type !== "place" ? `<button class="btn plain" data-start="quick">One more: 5 questions</button>` : ""}</div>
-      ${wrong.length ? `<section><h2>Look at these once more</h2><div class="levels">${wrong.map(([q, p]) => `<details><summary><span>${esc(q.stem)}</span></summary>${q.group ? `<p class="note">From “${esc(E.GROUPS[q.group].title)}”</p>` : ""}<p><strong>${esc(q.opts[0])}</strong>${p !== null ? `, not “${esc(q.opts[p])}”` : " (you skipped it)"}. ${esc(q.why)}</p>${q.at ? `<div class="hear"><button class="btn line" data-hear="${q.id}">Hear the answer</button><button class="btn plain" data-full="${q.group}">Hear the whole recording</button></div><div class="script" data-script="${q.group}" data-for="${q.id}" hidden></div>` : ""}</details>`).join("")}</div></section>` : ""}`;
+      ${wrong.length ? `<section><h2>Look at these once more</h2><div class="levels">${wrong.map(([q, p]) => `<details><summary><span>${esc(q.stem)}</span></summary>${q.group ? `<p class="note">From “${esc(E.GROUPS[q.group].title)}”</p>${E.GROUPS[q.group].chart ? figure(E.GROUPS[q.group].chart) : ""}` : ""}${q.lines ? lines(q) : ""}<p>Correct: <strong>${esc(q.opts[0])}</strong></p><p>${p !== null ? `You chose: ${esc(q.opts[p])}` : "You skipped it."}</p><p>${esc(q.why)}</p>${q.at ? `<div class="hear"><button class="btn line" data-hear="${q.id}">Hear the answer</button><button class="btn plain" data-full="${q.group}">Hear the whole recording</button></div><div class="script" data-script="${q.group}" data-for="${q.id}" hidden></div>` : ""}</details>`).join("")}</div></section>` : ""}`;
     window.scrollTo(0, 0); $("h1", main).focus({ preventScroll: true });
   }
 

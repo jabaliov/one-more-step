@@ -18,7 +18,14 @@ for (const [name, f] of [["all right", () => true], ["all wrong", () => false], 
 // Sessions have the right size and no repeats, over 60 days
 for (const n of [5, 10, 20]) { const s = fresh(); for (let d = 0; d < 60; d++) { const now = E.addDays(new Date(2026, 0, 1), d); const it = E.daily(s, E.estimate(s), n, now); assert.equal(it.length, n); assert.equal(new Set(it.map(x => x.id)).size, n); it.forEach(x => E.record(s, x.id, Math.random() < .7, now)); }
   const c = {}; s.answers.forEach(a => c[E.Q[a.id].sec] = (c[E.Q[a.id].sec] || 0) + 1); console.log("daily", n, c, "seen", new Set(s.answers.map(a => a.id)).size); }
-assert.equal(E.mock(fresh(), E.estimate(fresh()), new Date()).length, 49);
+// Practice exams keep the proportions, and always have charts, sentence order and punctuation
+{ const s = fresh(); for (let k = 0; k < 8; k++) { const now = E.addDays(new Date(2026, 0, 1), k * 3), q = E.mock(s, E.estimate(s), now).map(x => E.Q[x.id]), n = f => q.filter(f).length;
+  assert.equal(new Set(q).size, q.length); assert.equal(n(x => x.sec === "grammar"), 20); assert.equal(n(x => x.sec === "listening"), 9); const r = n(x => x.sec === "reading"); assert(r >= 18 && r <= 24, "reading " + r);
+  assert.equal(n(x => x.group && E.GROUPS[x.group].chart), 4); assert.equal(n(x => x.topic === "Sentence order"), 2); assert.equal(n(x => x.topic === "Punctuation"), 2); q.forEach(x => E.record(s, x.id, true, now)); } }
+// Charts have a value for every label and stay inside their scale; sentence order answers use each sentence once
+for (const t of READING) if (t.chart) { const c = t.chart; assert(c.note && ["bars", "line", "table"].includes(c.kind), t.title); for (const [n, v] of c.series) { assert(n && v.length === c.x.length, t.title); if (c.kind !== "table") assert(v.every(x => x >= 0 && x <= c.max) && c.max % c.step === 0, t.title); } } else assert(t.text.length > 1, t.title);
+for (const q of Object.values(E.Q)) if (q.topic === "Sentence order") for (const o of q.opts) assert.equal(o.split(", ").sort().join(""), q.lines.map((_, i) => i + 1).join(""), q.id);
+assert(!E.speed(fresh(), E.estimate(fresh()), new Date()).some(x => E.Q[x.id].lines));
 // Streaks: one rest day in seven is forgiven, two in a row are not
 const now = new Date(2026, 2, 10, 9), D = l => Object.fromEntries(l.map(i => [E.key(E.addDays(now, -i)), 10]));
 assert.equal(E.streak(D([]), now), 0); assert.equal(E.streak(D([0]), now), 1); assert.equal(E.streak(D([1, 2]), now), 2);

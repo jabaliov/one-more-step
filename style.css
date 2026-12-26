@@ -1,5 +1,5 @@
-:root{--bg:#fff;--sheet:#e3f1f4;--ink:#1f2a2e;--soft:#51636a;--line:#a9c7cf;--teal:#0b6479;--teal-ink:#fff;--mark:#ffd23f;--mark-ink:#2b2400;--ok:#176b3a;--ok-bg:#e0f3e6;--bad:#b3261e;--bad-bg:#fce9e7;--pencil:#39454a}
-@media (prefers-color-scheme:dark){:root{--bg:#0f1b1f;--sheet:#10272e;--ink:#e8f0f2;--soft:#a5b9c0;--line:#3b5861;--teal:#7ccbde;--teal-ink:#08262e;--mark:#f5c933;--ok:#86d9a3;--ok-bg:#14341f;--bad:#ffaaa2;--bad-bg:#40191a;--pencil:#cfdade}}
+:root{--c0:#007fa6;--c1:#c2571a;--bg:#fff;--sheet:#e3f1f4;--ink:#1f2a2e;--soft:#51636a;--line:#a9c7cf;--teal:#0b6479;--teal-ink:#fff;--mark:#ffd23f;--mark-ink:#2b2400;--ok:#176b3a;--ok-bg:#e0f3e6;--bad:#b3261e;--bad-bg:#fce9e7;--pencil:#39454a}
+@media (prefers-color-scheme:dark){:root{--c0:#2a9db8;--c1:#e07b39;--bg:#0f1b1f;--sheet:#10272e;--ink:#e8f0f2;--soft:#a5b9c0;--line:#3b5861;--teal:#7ccbde;--teal-ink:#08262e;--mark:#f5c933;--ok:#86d9a3;--ok-bg:#14341f;--bad:#ffaaa2;--bad-bg:#40191a;--pencil:#cfdade}}
 *{box-sizing:border-box;margin:0}
 html{color-scheme:light dark;-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding:5rem}
 body{font:400 1.0625rem/1.55 Lexend,system-ui,sans-serif;color:var(--ink);background:var(--bg);min-height:100dvh}
@@ -132,6 +132,7 @@ h3+table{table-layout:fixed;margin-top:.25rem}
 .work{display:grid;gap:1.25rem}
 .passage{font-family:Literata,Georgia,serif;font-size:1.125rem;line-height:1.65;background:var(--sheet);padding:1rem 1.125rem;margin-inline:-1.125rem;max-height:42dvh;overflow:auto;-webkit-overflow-scrolling:touch}
 .passage h2{font-family:inherit}.passage p{margin-top:.75rem}
+.passage:has(.fig){max-height:none} /* A chart is only useful when all of it shows */
 .audio{background:var(--sheet);padding:1.125rem;margin-inline:-1.125rem;display:grid;gap:.75rem;justify-items:start}
 .audio summary{cursor:pointer;color:var(--teal);min-height:2.75rem;display:flex;align-items:center}
 .script p{margin-top:.5rem}
@@ -255,3 +256,19 @@ mark{background:var(--mark);color:var(--mark-ink);box-decoration-break:clone;-we
 .add{margin-top:.5rem}.add form{margin-top:.75rem}
 .cols.fit{grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:2.5rem 3rem}
 @media (min-width:44rem){.gloss{margin:1rem -1.5rem -1.5rem;padding:0 1.5rem;bottom:-1.5rem}}
+/* Charts, numbered paragraphs and sentences to put in order */
+.fig{margin-top:.75rem;font-family:Lexend,system-ui,sans-serif;font-size:.9375rem;line-height:1.45}
+.fig figcaption{color:var(--soft)}
+.fig svg{display:block;width:100%;max-width:32rem;margin-top:.75rem}
+.fig text{fill:var(--ink);font-size:13px;font-variant-numeric:tabular-nums}
+.fig .grid{stroke:var(--line);stroke-width:1}.fig .base{stroke:var(--soft);stroke-width:1}
+.fig path.s0,.fig circle.s0{fill:var(--c0)}.fig path.s1,.fig circle.s1{fill:var(--c1)}
+.fig polyline{fill:none;stroke-width:2;stroke-linejoin:round}.fig polyline.s0{stroke:var(--c0)}.fig polyline.s1{stroke:var(--c1)}
+.fig circle{stroke:var(--sheet);stroke-width:2}
+.key{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;list-style:none;padding:0;margin-top:.75rem}
+.key li{display:flex;align-items:center;gap:.5rem}.key li::before{content:"";width:.75rem;height:.75rem;border-radius:.1875rem;background:var(--c0)}.key .s1::before{background:var(--c1)}
+.fig td,.fig tbody th{font-size:.9375rem;font-weight:400}.fig .scroll{margin-top:.5rem}
+.pn{font:600 .8125rem Lexend,system-ui,sans-serif;color:var(--soft);margin-right:.5rem;user-select:none;-webkit-user-select:none}
+.lines{margin-top:1rem;padding-left:1.75rem;display:grid;gap:.625rem;max-width:65ch}.lines li::marker{font-weight:600}
+@media (forced-colors:active){.fig path,.fig circle,.key li::before{forced-color-adjust:none}}
+details .fig+p,details .lines+p{margin-top:1rem}

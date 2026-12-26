@@ -15,11 +15,11 @@
   const Q = {}, GROUPS = {};
   root.GRAMMAR.forEach((r, i) => {
     const id = "g" + i;
-    Q[id] = { id, sec: "grammar", level: r[0], topic: r[1], stem: r[2], opts: r.slice(3, 7), why: r[7] };
+    Q[id] = { id, sec: "grammar", level: r[0], topic: r[1], stem: r[2], opts: r.slice(3, 7), why: r[7], lines: r[8] };
   });
   [["reading", root.READING, "r"], ["listening", root.LISTENING, "a"]].forEach(([sec, list, p]) => list.forEach((t, i) => {
     const gid = p + i;
-    GROUPS[gid] = { id: gid, sec, level: t.level, title: t.title, text: t.text, lines: t.lines, file: t.file, src: t.src, qs: [] };
+    GROUPS[gid] = { id: gid, sec, level: t.level, title: t.title, text: t.text, chart: t.chart, lines: t.lines, file: t.file, src: t.src, qs: [] };
     t.q.forEach((r, j) => {
       const id = gid + "-" + j;
       GROUPS[gid].qs.push(id);
@@ -126,11 +126,12 @@
   }
   const all = Object.values(Q), grammar = all.filter(q => q.sec === "grammar"), groups = Object.values(GROUPS);
   const wantLevel = (est, sec) => Math.min(5, stepOf(Math.round(est.sections[sec].raw)).n + .3);
-  function pickGrammar(state, est, n, skip, now, level) {
-    return rank(grammar.filter(q => !skip.has(q.id) && (!level || q.level === level)), q => q.id, state, level || wantLevel(est, "grammar"), now).slice(0, n).map(q => q.id);
+  function pickGrammar(state, est, n, skip, now, level, topic) {
+    return rank(grammar.filter(q => !skip.has(q.id) && (!level || q.level === level) && (!topic || q.topic === topic)), q => q.id, state, level || wantLevel(est, "grammar"), now).slice(0, n).map(q => q.id);
   }
-  function pickGroups(state, est, sec, n, now, level) {
-    return rank(groups.filter(g => g.sec === sec && (!level || g.level === level)), g => g.qs[0], state, level || wantLevel(est, sec), now).slice(0, n);
+  // Reading groups are texts, or charts when "charts" is true
+  function pickGroups(state, est, sec, n, now, level, charts) {
+    return rank(groups.filter(g => g.sec === sec && !g.chart === !charts && (!level || g.level === level)), g => g.qs[0], state, level || wantLevel(est, sec), now).slice(0, n);
   }
   const dueIds = (state, now) => Object.keys(state.cards).filter(id => Q[id] && state.cards[id].due <= now.getTime()).sort((a, b) => state.cards[a].due - state.cards[b].due);
 
@@ -148,9 +149,15 @@
       if (n <= 5 && (sets.length || count("grammar") < count(order[0]))) break;
       if (sets.length >= Math.max(1, Math.floor(n / 10))) break;
       const sec = order.find(s => (s === "reading" ? 5 : 3) <= room); if (!sec) break;
-      const g = pickGroups(state, est, sec, 6, now.getTime()).find(x => !sets.includes(x) && !x.qs.some(q => skip.has(q)));
+      const g = pickGroups(state, est, sec, 30, now.getTime()).find(x => x.qs.length <= room && !sets.includes(x) && !x.qs.some(q => skip.has(q)));
       if (!g) break;
       sets.push(g); room -= g.qs.length; extra[sec] += g.qs.length / SECTIONS[sec].w;
+    }
+    // A chart joins a longer day until charts are about an eighth of the reading done
+    const read = state.answers.filter(a => Q[a.id] && Q[a.id].sec === "reading"), seen = read.filter(a => GROUPS[Q[a.id].group].chart).length;
+    if (n >= 10 && room >= 4 && seen * 8 <= read.length) {
+      const c = pickGroups(state, est, "reading", 1, now.getTime(), 0, true)[0];
+      if (c && !c.qs.some(q => skip.has(q))) { sets.push(c); room -= c.qs.length; }
     }
     ids.push(...pickGrammar(state, est, room, skip, now.getTime()));
     sets.forEach(g => ids.push(...g.qs));
@@ -160,15 +167,32 @@
   function fixedTest(state, est, perLevel, readingLevels, listeningLevels, now) {
     const t = now.getTime(), ids = [];
     for (let l = 1; l <= 5; l++) ids.push(...pickGrammar(state, est, perLevel, new Set(), t, l));
-    readingLevels.forEach(l => ids.push(...pickGroups(state, est, "reading", 1, t, l)[0].qs));
+    readingLevels.forEach(l => ids.push(...pickGroups(state, est, "reading", 30, t, l).find(g => g.qs.length === 5).qs));
     listeningLevels.forEach(l => ids.push(...pickGroups(state, est, "listening", 1, t, l)[0].qs));
     return ids.map(item);
   }
   const placement = (s, e, now) => fixedTest(s, e, 2, [2, 4], [2, 4], now);
-  const mock = (s, e, now) => fixedTest(s, e, 4, [2, 3, 4, 5], [rnd([1, 2]), 3, rnd([4, 5])], now);
+  // Twenty grammar, about twenty reading with two charts, nine listening; every kind of question appears
+  function mock(state, est, now) {
+    const t = now.getTime(), ids = [], none = new Set();
+    const kinds = { 2: "Sentence order", 3: "Punctuation", 4: "Sentence order", 5: "Punctuation" }, others = new Set(grammar.filter(q => Object.values(kinds).includes(q.topic)).map(q => q.id));
+    for (let l = 1; l <= 5; l++) { if (kinds[l]) ids.push(...pickGrammar(state, est, 1, none, t, l, kinds[l])); ids.push(...pickGrammar(state, est, kinds[l] ? 3 : 4, others, t, l)); }
+    const charts = [rnd([1, 2, 3]), rnd([3, 4, 5])].flatMap((l, i, a) => pickGroups(state, est, "reading", 2, t, l, true).slice(i && a[0] === l ? 1 : 0).slice(0, 1));
+    const want = 20 - charts.flatMap(g => g.qs).length, sizes = g => g.qs.length;
+    // One text for each step from 2 to 5. Fresh texts come first; among those, the sizes that come closest to twenty.
+    let best = null, cost = Infinity;
+    const seen = lastSeen(state), lists = [2, 3, 4, 5].map(l => pickGroups(state, est, "reading", 12, t, l)), old = g => seen[g.qs[0]] ? 8 : 0;
+    lists[0].forEach((a, i) => lists[1].forEach((b, j) => lists[2].forEach((c, k) => lists[3].forEach((d, m) => {
+      const x = Math.abs(sizes(a) + sizes(b) + sizes(c) + sizes(d) - want) * 2 + (i + j + k + m) / 4 + old(a) + old(b) + old(c) + old(d);
+      if (x < cost) { cost = x; best = [a, b, c, d]; }
+    }))));
+    best.concat(charts).forEach(g => ids.push(...g.qs));
+    [rnd([1, 2]), 3, rnd([4, 5])].forEach(l => ids.push(...pickGroups(state, est, "listening", 1, t, l)[0].qs));
+    return ids.map(item);
+  }
   function section(state, est, sec, level, now) {
     const t = now.getTime();
-    const ids = sec === "grammar" ? pickGrammar(state, est, 10, new Set(), t, level) : pickGroups(state, est, sec, sec === "reading" ? 1 : 2, t, level).flatMap(g => g.qs);
+    const ids = sec === "grammar" ? pickGrammar(state, est, 10, new Set(), t, level) : pickGroups(state, est, sec, sec === "reading" ? 1 : 2, t, level).concat(sec === "reading" ? pickGroups(state, est, sec, 1, t, level, true) : []).flatMap(g => g.qs);
     return ids.map(item);
   }
   function topic(state, name, now) {
@@ -183,7 +207,8 @@
     const c = state.words[word], box = knew ? (c ? c.box + 1 : 1) : 0;
     state.words[word] = { box: Math.min(3, box), due: +addDays(now, knew ? GAPS[Math.min(2, box)] : 0).setHours(0) };
   }
-  const speed = (state, est, now) => pickGrammar(state, est, 10, new Set(), now.getTime()).map(item);
+  // Putting sentences in order takes longer than the 40 seconds of this drill
+  const speed = (state, est, now) => pickGrammar(state, est, 10, new Set(grammar.filter(q => q.lines).map(q => q.id)), now.getTime()).map(item);
   // Average seconds per question, once there are enough to mean something. Listening is left out: the recording sets its pace.
   function pace(state) {
     const avg = f => { const a = state.answers.filter(x => x.s && Q[x.id] && f(Q[x.id])).slice(-60); return a.length ? { n: a.length, s: Math.round(a.reduce((t, x) => t + x.s, 0) / a.length) } : { n: 0, s: 0 }; };
