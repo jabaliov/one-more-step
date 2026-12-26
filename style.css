@@ -133,6 +133,17 @@ th,td{text-align:left;padding:.625rem .75rem .625rem 0;border-bottom:1px solid v
 .audio{background:var(--sheet);padding:1.125rem;margin-inline:-1.125rem;display:grid;gap:.75rem;justify-items:start}
 .audio summary{cursor:pointer;color:var(--teal);min-height:2.75rem;display:flex;align-items:center}
 .script p{margin-top:.5rem}
+.once{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;padding-block:.75rem}
+.once p{flex:1 1 9rem}.once b{font-variant-numeric:tabular-nums;margin-right:.375rem}
+[hidden]{display:none!important}
+.set section{margin-top:2rem;scroll-margin-top:7rem}
+.set h2{font-size:1.125rem;font-weight:500;line-height:1.45}
+.set .opts{margin-top:.75rem}
+.btn.line{background:var(--bg);color:var(--teal)}
+.hear{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.75rem}
+.hear p{flex-basis:100%}
+.levels .hear{margin:0 0 .75rem}.levels .script{padding-bottom:.75rem}
+mark{background:var(--mark);color:var(--mark-ink);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding:.1em .15em;border-radius:.2em}
 .player{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;width:100%}
 .player .btn{min-width:12.5rem}
 .player input{flex:1 1 8rem;min-width:0;height:2.75rem;accent-color:var(--teal)}
@@ -176,6 +187,9 @@ th,td{text-align:left;padding:.625rem .75rem .625rem 0;border-bottom:1px solid v
 @media (min-width:60rem){
   .sess.with .work{grid-template-columns:1.1fr 1fr;gap:3rem;align-items:start}
   .passage{max-height:calc(100dvh - 9rem);position:sticky;top:1.5rem}
+  .audio{position:sticky;top:1.5rem;max-height:calc(100dvh - 3rem);overflow:auto}
+  .audio .btn{flex:none}
+  .set .cue{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 /* Phones: the staircase runs edge to edge */

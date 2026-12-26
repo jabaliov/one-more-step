@@ -24,8 +24,14 @@
     s.tests = (Array.isArray(d.tests) ? d.tests : []).filter(t => t && num(t.t) && num(t.right) && num(t.n)).map(t => ({ t: t.t, type: t.type === "mock" ? "mock" : "place", right: t.right, n: t.n, score: num(t.score) ? t.score : 0 }));
     const a = d.active;
     if (a && TYPES[a.type] && Array.isArray(a.items) && a.items.length && a.items.every(i => i && E.Q[i.id] && Array.isArray(i.ord) && i.ord.slice().sort().join() === "0,1,2,3") && Array.isArray(a.picks))
-      s.active = { type: a.type, items: a.items, picks: a.items.map((_, i) => [0, 1, 2, 3].includes(a.picks[i]) ? a.picks[i] : null), done: a.items.map((_, i) => !!(a.done && a.done[i])), i: Math.min(a.items.length - 1, Math.max(0, a.i | 0)), before: num(a.before) ? a.before : 0, recovered: a.recovered | 0, ends: num(a.ends) ? a.ends : 0, plays: a.plays && typeof a.plays === "object" ? a.plays : {}, secs: a.items.map((_, i) => a.secs && num(a.secs[i]) ? a.secs[i] : 0) };
+      s.active = { type: a.type, items: a.items, picks: a.items.map((_, i) => [0, 1, 2, 3].includes(a.picks[i]) ? a.picks[i] : null), done: a.items.map((_, i) => !!(a.done && a.done[i])), i: Math.min(a.items.length - 1, Math.max(0, a.i | 0)), before: num(a.before) ? a.before : 0, recovered: a.recovered | 0, ends: num(a.ends) ? a.ends : 0, ...marks(a), secs: a.items.map((_, i) => a.secs && num(a.secs[i]) ? a.secs[i] : 0) };
     return s;
+  }
+  // For each recording in a session: reading seconds left, 1 once it has started and 2 once it has finished, and where it stopped
+  function marks(a) {
+    const o = { ready: {}, plays: {}, pos: {} }; if (!a.ready || typeof a.ready !== "object") return o;
+    for (const k in o) for (const g in a[k] || {}) if (E.GROUPS[g] && typeof a[k][g] === "number" && a[k][g] >= 0 && a[k][g] < 1e4) o[k][g] = a[k][g];
+    return o;
   }
   // Meaning of a word found in a reading text: [English, Arabic], or undefined
   function meaning(w) { if (typeof w !== "string") return; if (Object.hasOwn(window.GLOSS, w)) return window.GLOSS[w]; const c = window.WORDS.find(x => x[0] === w); return c && [c[2], window.AR.words[w]]; }
@@ -86,12 +92,12 @@
       const est = E.estimate(S), miss = Object.keys(S.cards).length, due = E.dueIds(S, new Date()).length, weak = E.topics(S).filter(t => t.ok / t.n < .7).slice(0, 3);
       const row = (sec, desc) => { const cur = E.stepOf(Math.round(est.sections[sec].score)).n; return `<section class="prac"><div><h2>${E.SECTIONS[sec].name}</h2><p>${desc}</p></div><div class="pick" role="group" aria-label="${E.SECTIONS[sec].name} by step">${E.STEPS.map(s => `<button data-sec="${sec}" data-level="${s.n}" class="${placed() && s.n === cur ? "cur" : ""}" aria-label="Step ${s.n}, ${s.name}${placed() && s.n === cur ? ", your step" : ""}"><b>${s.n}</b></button>`).join("")}</div></section>`; };
       return `<h1>Practice</h1><p class="intro">Pick a section and a step.${placed() ? " Your own step is highlighted; one above it is where you learn fastest." : ""}</p>
-      ${row("reading", "One text, five questions. 40% of the exam.")}${row("grammar", "Ten sentences to complete. 40% of the exam.")}${row("listening", "Two recordings, six questions. 20% of the exam.")}
+      ${row("reading", "One text, five questions. 40% of the exam.")}${row("grammar", "Ten sentences to complete. 40% of the exam.")}${row("listening", "Two recordings, six questions. Each plays once, then you can hear the answers again. 20% of the exam.")}
       <div class="cols fit"><section class="lead"><h2>Your mistakes</h2><p>${miss ? `${plural(miss, "question")} waiting${due ? `, ${due} due now` : ""}. Answer one correctly three times, days apart, and it leaves the list.` : "Nothing here yet. Questions you miss will come back until you own them."}</p>
         ${weak.length ? `<p>Weakest so far: ${weak.map(t => `<strong>${esc(t.topic)}</strong> (${t.ok} of ${t.n})`).join(", ")}.</p>` : ""}
         ${miss ? `<button class="btn" data-start="mistakes">Review mistakes</button>` : ""}</section>
       <section class="lead"><h2>Against the clock</h2><p>Ten grammar questions, 40 seconds each. Going over costs nothing; you just see which ones were slow.</p><button class="btn" data-start="speed">Start ten quick ones</button></section>
-      <section class="lead"><h2>Practice exam</h2><p>49 questions in the real proportions, 60 minutes, no answers until the end. ETEC does not publish its timing, so the 60 minutes is this site’s own pace.</p><button class="btn" data-start="mock">Start the practice exam</button></section></div>`;
+      <section class="lead"><h2>Practice exam</h2><p>49 questions in the real proportions, 60 minutes, no answers until the end. Each recording plays once, and the result lets you hear where the answers were. ETEC does not publish its timing, so the 60 minutes is this site’s own pace.</p><button class="btn" data-start="mock">Start the practice exam</button></section></div>`;
     },
     learn(id) {
       const L = window.LESSONS, G = window.GUIDES, x = L.concat(G).find(y => y.id === id);
@@ -260,11 +266,11 @@
     const est = E.estimate(S), now = new Date();
     const items = type === "place" ? E.placement(S, est, now) : type === "mock" ? E.mock(S, est, now) : type === "section" ? E.section(S, est, sec, level, now) : type === "speed" ? E.speed(S, est, now) : type === "topic" ? E.topic(S, sec, now) : type === "mistakes" ? E.mistakes(S, now) : E.daily(S, est, type === "quick" ? 5 : (S.setup ? S.setup.goal : 10), now);
     if (!items.length) return;
-    S.active = { type, items, picks: items.map(() => null), done: items.map(() => false), i: 0, before: placed() ? est.score : 0, recovered: 0, ends: type === "mock" ? Date.now() + 36e5 : 0, plays: {}, secs: items.map(() => 0) };
+    S.active = { type, items, picks: items.map(() => null), done: items.map(() => false), i: 0, before: placed() ? est.score : 0, recovered: 0, ends: type === "mock" ? Date.now() + 36e5 : 0, ready: {}, plays: {}, pos: {}, secs: items.map(() => 0) };
     save(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { });
     open();
   }
-  function open() { session = S.active; document.body.classList.add("busy"); clearInterval(timer); if (session.ends || session.type === "speed") timer = setInterval(tick, 1000); question(true); }
+  function open() { unlock(); session = S.active; document.body.classList.add("busy"); clearInterval(timer); if (session.ends || session.type === "speed") timer = setInterval(tick, 1000); question(true); }
   // Seconds spent on each question, not counting time away from the page or reading the explanation
   let since = 0;
   function lap() { if (session && since) session.secs[session.i] = Math.min(300, session.secs[session.i] + (Date.now() - since) / 1000); since = 0; }
@@ -281,31 +287,66 @@
     if (s === 300) say("Five minutes left");
     if (s <= 0) finish();
   }
+  const header = (from, to, done) => {
+    const a = session, n = a.items.length;
+    return `<header class="bar-top"><button class="x" data-leave aria-label="Save and leave">Save and leave</button><div class="prog" role="progressbar" aria-label="Questions done" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${from}"><i style="width:${100 * (done ? to + 1 : from) / n}%"></i></div><span>${from + 1}${to > from ? "–" + (to + 1) : ""} of ${n}</span>${a.ends || a.type === "speed" ? `<span id="clock" aria-label="Time left"></span>` : ""}</header>`;
+  };
+  const choices = (i, label, open) => `<div class="opts" data-n="${i}" role="radiogroup" aria-labelledby="${label}">${session.items[i].ord.map((o, k) => { const q = E.Q[session.items[i].id], pick = session.picks[i], c = open ? (o === 0 ? "right" : o === pick ? "wrong" : "off") : ""; return `<button role="radio" aria-checked="${pick === o}" class="opt ${c}" data-opt="${o}" ${open ? "disabled" : ""}><i aria-hidden="true">${"ABCD"[k]}</i><span>${esc(q.opts[o])}${c === "right" ? `<em>Correct answer</em>` : c === "wrong" ? `<em>Your answer</em>` : ""}</span></button>`; }).join("")}</div>`;
+  const verdict = (q, pick) => `<div class="why ${pick === 0 ? "ok" : ""}"><strong>${pick === 0 ? "Correct." : "Not this time. It will come back tomorrow."}</strong> ${esc(q.why)}${q.at ? hearing(q) : ""}${pick !== 0 ? missed(q) : ""}</div>`;
   function question(top) {
-    const a = session, it = a.items[a.i], q = E.Q[it.id], g = q.group && E.GROUPS[q.group], test = isTest(a.type), done = a.done[a.i], pick = a.picks[a.i], prev = a.i && E.Q[a.items[a.i - 1].id].group;
+    const a = session, it = a.items[a.i], q = E.Q[it.id], g = q.group && E.GROUPS[q.group], test = isTest(a.type), done = a.done[a.i] && !test, pick = a.picks[a.i], prev = a.i && E.Q[a.items[a.i - 1].id].group;
+    if (q.sec === "listening") return listening(top);
+    hush();
     const newText = g && prev !== q.group, scroll = $(".passage") ? $(".passage").scrollTop : 0;
-    let left = "";
-    if (g && g.sec === "reading") left = `<article class="passage" tabindex="0" aria-label="Reading text"><h2>${esc(g.title)}</h2>${test ? "" : `<p class="note tap">Tap a word to see its meaning.</p>`}${g.text.map(p => `<p class="txt">${esc(p)}</p>`).join("")}${test ? "" : `${glossary(g)}<div class="gloss" role="status"></div>`}</article>`;
-    if (g && g.sec === "listening") left = `<div class="audio"><h2>${esc(g.title)}</h2><div class="player"><button class="btn" data-play>Play the recording</button>${test ? "" : `<input type="range" id="seek" min="0" max="1" step="0.1" value="0" aria-label="Position in the recording">`}<span id="time"></span></div>
-      <p class="note" id="play-msg">${test ? "" : "Read the question first, then listen. Play it as often as you like."}</p>
-      ${done && !test ? script(g) : !test ? `<details><summary>Can’t listen now? Read the script</summary>${script(g)}</details>` : ""}
-      ${done && !test ? `<p class="note">Recording: <a href="${g.src}" target="_blank" rel="noopener">Voice of America Learning English</a></p>` : ""}</div>`;
-    main.innerHTML = `<div class="sess ${left ? "with" : ""}"><header class="bar-top"><button class="x" data-leave aria-label="Save and leave">Save and leave</button><div class="prog" role="progressbar" aria-label="Questions done" aria-valuemin="0" aria-valuemax="${a.items.length}" aria-valuenow="${a.i}"><i style="width:${100 * (a.i + (done ? 1 : 0)) / a.items.length}%"></i></div><span>${a.i + 1} of ${a.items.length}</span>${a.ends || a.type === "speed" ? `<span id="clock" aria-label="Time left"></span>` : ""}</header>
+    const left = g ? `<article class="passage" tabindex="0" aria-label="Reading text"><h2>${esc(g.title)}</h2>${test ? "" : `<p class="note tap">Tap a word to see its meaning.</p>`}${g.text.map(p => `<p class="txt">${esc(p)}</p>`).join("")}${test ? "" : `${glossary(g)}<div class="gloss" role="status"></div>`}</article>` : "";
+    main.innerHTML = `<div class="sess ${left ? "with" : ""}">${header(a.i, a.i, done)}
     <div class="work">${left}<div class="ask"><h1 id="stem">${esc(q.stem).replace("____", `<span class="gap"><span class="sr">blank</span></span>`)}</h1>
-      <div class="opts" role="radiogroup" aria-labelledby="stem">${it.ord.map((o, i) => { const c = done && !test ? (o === 0 ? "right" : o === pick ? "wrong" : "off") : ""; return `<button role="radio" aria-checked="${pick === o}" class="opt ${c}" data-opt="${o}" ${done && !test ? "disabled" : ""}><i aria-hidden="true">${"ABCD"[i]}</i><span>${esc(q.opts[o])}${c === "right" ? `<em>Correct answer</em>` : c === "wrong" ? `<em>Your answer</em>` : ""}</span></button>`; }).join("")}</div>
-      ${done && !test ? `<div class="why ${pick === 0 ? "ok" : ""}"><strong>${pick === 0 ? "Correct." : "Not this time. It will come back tomorrow."}</strong> ${esc(q.why)}${pick !== 0 ? missed(q) : ""}</div>${pick !== 0 && lessonFor(q.topic) ? `<details class="rule"><summary>Read the rule: ${esc(q.topic)}</summary>${arab(window.AR.lessons[lessonFor(q.topic).id])}${blocks(lessonFor(q.topic).body)}</details>` : ""}` : ""}
-      <div class="acts">${test && a.i ? `<button class="btn plain" data-back>Back</button>` : ""}<button class="btn big" data-next ${pick === null && !(test && a.type === "mock") ? "disabled" : ""}>${!test && !done ? "Check" : a.i === a.items.length - 1 ? "Finish" : pick === null && a.type === "mock" ? "Skip" : "Next"}</button></div></div></div></div>`;
-    if (top) since = done && !test ? 0 : Date.now();
+      ${choices(a.i, "stem", done)}
+      ${done ? `${verdict(q, pick)}${pick !== 0 && lessonFor(q.topic) ? `<details class="rule"><summary>Read the rule: ${esc(q.topic)}</summary>${arab(window.AR.lessons[lessonFor(q.topic).id])}${blocks(lessonFor(q.topic).body)}</details>` : ""}` : ""}
+      <div class="acts">${test && a.i ? `<button class="btn plain" data-back>Back</button>` : ""}<button class="btn big" data-next ${pick === null && a.type !== "mock" ? "disabled" : ""}>${!test && !done ? "Check" : a.i === a.items.length - 1 ? "Finish" : pick === null && a.type === "mock" ? "Skip" : "Next"}</button></div></div></div></div>`;
+    if (top) since = done ? 0 : Date.now();
     if (session.ends || a.type === "speed") tick();
     if (!session) return;
-    if (g && g.sec === "listening") { prepare(g); sync(); } else hush();
     if (top) { window.scrollTo(0, 0); $("#stem").tabIndex = -1; $("#stem").focus({ preventScroll: true }); }
     if ($(".passage") && !newText) $(".passage").scrollTop = scroll;
+  }
+  // The questions of one recording share a page: time to read them all, then one play, as test takers describe the real exam
+  const READ = 15, wide = () => matchMedia("(min-width:60rem)").matches;
+  function span() {
+    const l = session.items, g = E.Q[l[session.i].id].group; let from = session.i, to = from;
+    while (from && E.Q[l[from - 1].id].group === g) from--; while (to < l.length - 1 && E.Q[l[to + 1].id].group === g) to++;
+    return Array.from({ length: to - from + 1 }, (_, k) => from + k);
+  }
+  function listening(top) {
+    const a = session, ix = span(), last = ix[ix.length - 1], q = i => E.Q[a.items[i].id], g = E.GROUPS[q(ix[0]).group], test = isTest(a.type), done = !test && ix.every(i => a.done[i]);
+    a.i = ix[0];
+    if (top || done) hush();
+    if (!(g.id in a.ready)) a.ready[g.id] = READ * ix.length;
+    const box = done ? `<div class="audio"><h2>${esc(g.title)}</h2><div class="player"><button class="btn" data-full="${g.id}">Play the recording</button><input type="range" id="seek" data-g="${g.id}" min="0" max="1" step="0.1" value="0" aria-label="Position in the recording"><span id="time"></span></div>
+      <details ${wide() ? "open" : ""}><summary>Read the script</summary><div class="script" data-script="${g.id}">${script(g)}</div></details><p class="note">Recording: <a href="${g.src}" target="_blank" rel="noopener">Voice of America Learning English</a></p></div>`
+      : `<div class="audio once"><p id="play-msg"></p><button class="btn" data-play>Start now</button></div>`;
+    main.innerHTML = `<div class="sess with">${header(ix[0], last, done)}
+    <div class="work">${box}<div class="ask set"><h1 id="stem" tabindex="-1">${done ? `${ix.filter(i => a.picks[i] === 0).length} of ${ix.length} correct` : ix.length > 1 ? `Questions ${ix[0] + 1} to ${last + 1}` : `Question ${ix[0] + 1}`}</h1>
+      ${ix.map(i => `<section><h2 id="q${i}">${esc(q(i).stem)}</h2>${choices(i, "q" + i, done)}${done ? verdict(q(i), a.picks[i]) : ""}</section>`).join("")}
+      <div class="acts">${test && ix[0] ? `<button class="btn plain" data-back>Back</button>` : ""}<button class="btn big" data-next ${!done && a.type !== "mock" && ix.some(i => a.picks[i] === null) ? "disabled" : ""}>${!test && !done ? "Check" : last === a.items.length - 1 ? "Finish" : "Next"}</button>${!test && !done ? `<button class="btn plain" data-skip>Can’t listen now? Skip</button>` : ""}</div></div></div></div>`;
+    if (top) since = done ? 0 : Date.now();
+    if (a.ends) tick();
+    if (!session) return;
+    fetchSound(g); if (done) rewind(); else sync();
+    if (!done && !a.plays[g.id]) { countdown(g); if (top) say(`Read the questions. The recording starts in ${a.ready[g.id]} seconds and plays once.`); }
+    if (top || done) { window.scrollTo(0, 0); $("#stem").focus({ preventScroll: true }); }
+  }
+  function skip() {
+    const a = session, ix = span(); hush();
+    for (const k of ["items", "picks", "done", "secs"]) a[k].splice(ix[0], ix.length);
+    if (a.i < a.items.length) { save(); return question(true); }
+    if (a.items.length) return finish();
+    S.active = null; save(); close(); render(); window.scrollTo(0, 0);
   }
   // One optional tap that says what went wrong; Progress adds the answers up
   function missed(q) {
     const x = S.answers.findLast(y => y.id === q.id), why = { r: { grammar: "Didn’t know the rule", reading: "Misread the text", listening: "Didn’t catch it" }[q.sec], w: "Didn’t know a word", h: "Rushed" };
-    return `<div class="miss" role="group" aria-label="What went wrong?"><p>What went wrong?</p>${Object.keys(why).map(k => `<button data-why="${k}" aria-pressed="${!!x && x.r === k}">${why[k]}</button>`).join("")}</div>`;
+    return `<div class="miss" data-id="${q.id}" role="group" aria-label="What went wrong?"><p>What went wrong?</p>${Object.keys(why).map(k => `<button data-why="${k}" aria-pressed="${!!x && x.r === k}">${why[k]}</button>`).join("")}</div>`;
   }
   // Words of a reading text. A word that a coming question asks about stays hidden until it is answered.
   const locked = (g, w) => session.items.some((it, i) => E.Q[it.id].group === g.id && !session.done[i] && (E.Q[it.id].stem.match(/(?:word|phrase) “([^”]+)”/) || ["", ""])[1].split(" ").includes(w));
@@ -323,10 +364,24 @@
     const g = E.GROUPS[E.Q[session.items[session.i].id].group];
     $(".gloss").innerHTML = locked(g, w) ? `<p><b>${w}</b> A question asks about this word. Answer it first.</p>` : meaning(w) ? entry(w) : `<p><b>${w}</b> No meaning here for this word. Try to guess it from the sentence.</p>`;
   });
-  const script = g => `<div class="script">${g.lines.map(l => `<p>${g.lines.some(x => x[0] !== l[0]) ? `<b>${esc(l[0])}:</b> ` : ""}${esc(l[1])}</p>`).join("")}</div>`;
+  // The lines of a recording; the words that answer question q are marked
+  function script(g, q) {
+    const all = g.lines.map(l => l[1]).join(" "), names = g.lines.some(l => l[0] !== g.lines[0][0]), s = q ? all.indexOf(q.at[2]) : -1, e = s < 0 ? -1 : s + q.at[2].length; let n = 0;
+    return g.lines.map(l => {
+      const t = l[1], a = Math.max(0, Math.min(t.length, s - n)), b = Math.max(0, Math.min(t.length, e - n)); n += t.length + 1;
+      return `<p>${names ? `<b>${esc(l[0])}:</b> ` : ""}${s >= 0 && b > a ? `${esc(t.slice(0, a))}<mark>${esc(t.slice(a, b))}</mark>${esc(t.slice(b))}` : esc(t)}</p>`;
+    }).join("");
+  }
+  const hearing = q => `<div class="hear"><button class="btn line" data-hear="${q.id}">Hear the answer</button><p class="cue" hidden>“${esc(q.at[2])}”</p></div>`;
   function next() {
-    const a = session, test = isTest(a.type);
-    if (!test && !a.done[a.i]) {
+    const a = session, test = isTest(a.type), heard = E.Q[a.items[a.i].id].sec === "listening", set = heard ? span() : [a.i], last = set[set.length - 1];
+    if (heard) {
+      if (!test && set.some(i => !a.done[i])) {
+        if (set.some(i => a.picks[i] === null)) return;
+        lap(); for (const i of set) if (!a.done[i]) { if (E.record(S, a.items[i].id, a.picks[i] === 0, new Date(), a.secs[i])) a.recovered++; a.done[i] = true; }
+        snap(); save(); listening(false); return say($("#stem").textContent);
+      }
+    } else if (!test && !a.done[a.i]) {
       if (a.picks[a.i] === null) return;
       lap(); const id = a.items[a.i].id, ok = a.picks[a.i] === 0;
       if (E.record(S, id, ok, new Date(), a.secs[a.i])) a.recovered++;
@@ -335,9 +390,9 @@
       $("[data-next]").focus({ preventScroll: true }); $(".why").scrollIntoView({ block: "nearest" });
       return;
     }
-    if (test) { lap(); a.done[a.i] = a.picks[a.i] !== null; }
-    if (a.i === a.items.length - 1) return finish();
-    a.i++; save(); question(true);
+    if (test) { lap(); set.forEach(i => a.done[i] = a.picks[i] !== null); }
+    if (last === a.items.length - 1) return finish();
+    a.i = last + 1; save(); question(true);
   }
   function snap() { if (placed()) S.hist[E.key(new Date())] = E.estimate(S).score; }
   function finish() {
@@ -362,40 +417,74 @@
     const wrong = a.items.map((it, i) => [E.Q[it.id], a.picks[i]]).filter(x => x[1] !== 0);
     main.innerHTML = `<section class="hero pop"><h1 tabindex="-1">${head}</h1><p>${bits.join(" ")}</p>${stairs(est, S.setup && S.setup.target)}${secs ? `<ul class="secs">${secs}</ul>` : ""}</section>
       <div class="acts center"><a class="btn big" href="#today">${a.type === "place" ? "See today’s plan" : "Done"}</a>${a.type !== "place" ? `<button class="btn plain" data-start="quick">One more: 5 questions</button>` : ""}</div>
-      ${wrong.length ? `<section><h2>Look at these once more</h2><div class="levels">${wrong.map(([q, p]) => `<details><summary><span>${esc(q.stem)}</span></summary>${q.group ? `<p class="note">From “${esc(E.GROUPS[q.group].title)}”</p>` : ""}<p><strong>${esc(q.opts[0])}</strong>${p !== null ? `, not “${esc(q.opts[p])}”` : " (you skipped it)"}. ${esc(q.why)}</p></details>`).join("")}</div></section>` : ""}`;
+      ${wrong.length ? `<section><h2>Look at these once more</h2><div class="levels">${wrong.map(([q, p]) => `<details><summary><span>${esc(q.stem)}</span></summary>${q.group ? `<p class="note">From “${esc(E.GROUPS[q.group].title)}”</p>` : ""}<p><strong>${esc(q.opts[0])}</strong>${p !== null ? `, not “${esc(q.opts[p])}”` : " (you skipped it)"}. ${esc(q.why)}</p>${q.at ? `<div class="hear"><button class="btn line" data-hear="${q.id}">Hear the answer</button><button class="btn plain" data-full="${q.group}">Hear the whole recording</button></div><div class="script" data-script="${q.group}" data-for="${q.id}" hidden></div>` : ""}</details>`).join("")}</div></section>` : ""}`;
     window.scrollTo(0, 0); $("h1", main).focus({ preventScroll: true });
   }
 
   // ---------- Recordings ----------
-  let snd = null, sndG = null, counted = false;
+  // One player for the whole site: iPhone lets it start by itself only after a tap has used it once.
+  // "now" says what it is playing: "exam" is the single play before answering, "full" and "clip" come after.
+  const snd = new Audio(); let now = null, file = "", want = 0, waiter = 0, tapped = null;
+  snd.preload = "auto";
   const mmss = t => Math.floor((t || 0) / 60) + ":" + String(Math.floor((t || 0) % 60)).padStart(2, "0");
-  function hush() { if (snd) { snd.pause(); snd = null; sndG = null; } }
-  function prepare(g) {
-    if (sndG === g.id) return;
-    hush(); const a = snd = new Audio(); sndG = g.id; counted = false;
-    a.preload = "auto"; a.src = "audio/" + g.file + ".mp3";
-    for (const ev of ["timeupdate", "play", "pause", "loadedmetadata", "seeked"]) a.addEventListener(ev, () => a === snd && sync());
-    // A play is counted when sound really starts, so a slow connection costs nothing
-    a.addEventListener("playing", () => { if (a !== snd || counted || !session) return; counted = true; session.plays[g.id] = (session.plays[g.id] || 0) + 1; save(); sync(); });
-    a.addEventListener("ended", () => { if (a !== snd) return; counted = false; sync(); });
+  function unlock() { if (file) return; snd.src = "data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA"; const p = snd.play(); if (p) p.catch(() => { }); }
+  function fetchSound(g) { const f = sound(g); if (file === f && !snd.error) return; snd.pause(); file = f; want = 0; snd.muted = false; snd.src = f; }
+  // Silent until it reaches the wanted second, so a slow connection never plays the wrong words
+  function playFrom(t) {
+    want = t; if (snd.readyState) { snd.currentTime = t; want = 0; } else snd.muted = t > 0;
+    const p = snd.play(); if (p) p.catch(e => { if (e.name === "AbortError") return; const m = $("#play-msg"), ask = now && now.mode === "exam" && e.name === "NotAllowedError"; now = null; sync(); if (ask && m) m.textContent = "Press Play when you are ready. It plays once."; else noSound(); });
   }
-  function noSound() { const m = $("#play-msg"); if (m) m.textContent = "The recording did not load. Check your connection, then press Play again. You can save the recordings for offline use in Progress."; }
+  function noSound() { const t = "The recording did not load. Check your connection and try again. You can save the recordings for offline use in Progress.", m = $("#play-msg"); if (m) m.textContent = t; else if (tapped && tapped.isConnected) { const n = $(".fail", tapped) || tapped.appendChild(Object.assign(document.createElement("p"), { className: "note fail" })); n.textContent = t; say(t); } }
+  const isOn = () => !!now && !snd.paused && !snd.ended;
+  function park() { if (now && now.mode === "exam" && session && session.plays[now.g.id] === 1) session.pos[now.g.id] = snd.currentTime; }
+  function hush() { clearInterval(waiter); park(); now = null; snd.pause(); }
+  function countdown(g) {
+    clearInterval(waiter);
+    waiter = setInterval(() => {
+      if (document.hidden || !session) return;
+      if (session.ready[g.id] > 0) { session.ready[g.id]--; sync(); }
+      if (session.ready[g.id] <= 0) { clearInterval(waiter); play(); }
+    }, 1000);
+  }
   function play() {
-    const a = session, test = isTest(a.type), g = E.GROUPS[E.Q[a.items[a.i].id].group];
-    if (snd && snd.error) { hush(); prepare(g); }
-    if (!snd.paused && !snd.ended) { if (!test) snd.pause(); return; }
-    const p = snd.play(); if (p) p.catch(e => { if (e.name !== "AbortError") noSound(); });
+    const g = E.GROUPS[E.Q[session.items[session.i].id].group]; if (isOn() || session.plays[g.id] === 2) return;
+    clearInterval(waiter); session.ready[g.id] = 0; fetchSound(g); now = { mode: "exam", g }; playFrom(session.pos[g.id] || 0); sync();
   }
+  // The whole recording starts from its beginning, wherever the last sound stopped
+  function rewind() { hush(); if (snd.readyState) snd.currentTime = 0; sync(); }
+  function hear(q) {
+    if (isOn() && now.q === q) return rewind();
+    const g = E.GROUPS[q.group]; hush(); fetchSound(g); now = { mode: "clip", g, q }; playFrom(q.at[0]);
+    waiter = setInterval(() => { if (now && now.q === q && !want && !snd.muted && snd.currentTime >= q.at[1]) rewind(); }, 50);
+    $$(`[data-script="${g.id}"]`).forEach(x => { if (!x.dataset.for || x.dataset.for === q.id) { x.innerHTML = script(g, q); x.hidden = false; const m = $("mark", x); if (m && x.closest(".audio") && wide()) m.scrollIntoView({ block: "nearest" }); } });
+    $$(`[data-hear="${q.id}"] + .cue`).forEach(x => x.hidden = false); sync();
+  }
+  function full(g, box) {
+    if (now && now.mode === "full" && now.g === g && !snd.ended) { if (snd.paused) snd.play(); else snd.pause(); return; }
+    hush(); fetchSound(g); now = { mode: "full", g }; playFrom(0);
+    if (box && box.hidden) { box.innerHTML = script(g, E.Q[box.dataset.for]); box.hidden = false; }
+    sync();
+  }
+  snd.addEventListener("loadedmetadata", () => { if (want) { snd.currentTime = want; want = 0; } sync(); });
+  snd.addEventListener("seeked", () => { snd.muted = false; sync(); });
+  for (const ev of ["timeupdate", "play", "pause", "waiting"]) snd.addEventListener(ev, () => sync());
+  // The one play is used up only when sound really starts, so a slow connection costs nothing
+  snd.addEventListener("playing", () => { if (now && now.mode === "exam" && session && !session.plays[now.g.id]) { session.plays[now.g.id] = 1; save(); } sync(); });
+  snd.addEventListener("ended", () => { if (now && now.mode === "exam" && session) { session.plays[now.g.id] = 2; now = null; save(); say("The recording has finished."); } sync(); });
+  snd.addEventListener("error", () => { if (now) { now = null; noSound(); } });
   function sync() {
-    const b = $("[data-play]"); if (!b || !snd || !session) return;
-    const test = isTest(session.type), on = !snd.paused && !snd.ended, used = session.plays[sndG] || 0, d = snd.duration || 0, left = 2 - used;
-    b.textContent = on ? (test ? "Playing" : "Pause") : snd.currentTime > 0 && !snd.ended ? "Continue" : used ? "Play again" : "Play the recording";
-    b.disabled = test && (on || (left <= 0 && (snd.ended || snd.currentTime === 0)));
-    const r = $("#seek"); if (r) { r.max = d || 1; if (document.activeElement !== r || on) r.value = snd.currentTime; r.setAttribute("aria-valuetext", mmss(snd.currentTime) + " of " + mmss(d)); }
-    $("#time").textContent = mmss(snd.currentTime) + " / " + mmss(d);
-    if (test) $("#play-msg").textContent = left > 0 ? plural(left, "play") + " left." : on ? "Last play." : "No plays left. Choose the best answer you can.";
+    const on = isOn(), d = isFinite(snd.duration) ? snd.duration : 0;
+    $$("[data-hear]").forEach(b => { b.textContent = on && now.q && now.q.id === b.dataset.hear ? "Stop" : "Hear the answer"; });
+    $$("[data-full]").forEach(b => { b.textContent = on && now.mode === "full" && now.g.id === b.dataset.full ? "Pause" : $("#seek") ? "Play the recording" : "Hear the whole recording"; });
+    const r = $("#seek"), b = $("[data-play]"), t = snd.currentTime;
+    if (r && !want) { r.max = d || 1; if (document.activeElement !== r || on) r.value = t; r.setAttribute("aria-valuetext", mmss(t) + " of " + mmss(d)); $("#time").textContent = mmss(t) + " / " + mmss(d); }
+    if (!b || !session) return;
+    const g = E.Q[session.items[session.i].id].group, used = session.plays[g] || 0, left = session.ready[g];
+    b.hidden = on || used === 2; b.textContent = used ? "Continue" : left > 0 ? "Start now" : "Play";
+    $("#play-msg").innerHTML = used === 2 ? "The recording has finished. Choose your answers." : on ? (used ? `<b>${mmss(t)} / ${mmss(d)}</b> Playing once. Answer as you listen.` : "Loading the recording.") : used ? "The recording stopped. Continue from the same place." : left > 0 ? `<b>${mmss(left)}</b> Read the questions. The recording plays once.` : "Press Play when you are ready. It plays once.";
   }
-  document.addEventListener("input", e => { if (e.target.id === "seek" && snd) { snd.currentTime = +e.target.value; sync(); } });
+  document.addEventListener("input", e => { if (e.target.id !== "seek") return; const g = E.GROUPS[e.target.dataset.g]; if (!now || now.mode !== "full") { const on = isOn(); clearInterval(waiter); now = { mode: "full", g }; if (!on) snd.pause(); } snd.currentTime = +e.target.value; sync(); });
+  window.addEventListener("pagehide", () => { if (session) { lap(); park(); save(); } });
 
   // ---------- Actions ----------
   function download(name, type, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
@@ -419,26 +508,30 @@
     if ("reset" in d) { if (confirm("Erase all progress in this browser? This cannot be undone.")) { S = blank(); save(); location.hash = "today"; render(); } return; }
     // The address does not change when a result is on screen, so redraw the page ourselves
     const to = b.getAttribute("href"); if (to && to[0] === "#" && to !== "#main") { if (to === (location.hash || "#today")) { e.preventDefault(); render(); window.scrollTo(0, 0); } return; }
+    if (d.hear || d.full) { tapped = b.parentElement; const f = $(".fail", tapped); if (f) f.textContent = ""; }
+    if (d.hear) return hear(E.Q[d.hear]);
+    if (d.full) return full(E.GROUPS[d.full], b.closest("details") && $("[data-script]", b.closest("details")));
     if (!session) return;
-    if (d.why) { const x = S.answers.findLast(y => y.id === session.items[session.i].id); if (!x) return; if (x.r === d.why) delete x.r; else x.r = d.why; save(); $$("[data-why]").forEach(y => y.setAttribute("aria-pressed", y.dataset.why === x.r)); return; }
-    if ("leave" in d) { lap(); save(); close(); return render(); }
+    if (d.why) { const w = b.closest(".miss"), x = S.answers.findLast(y => y.id === w.dataset.id); if (!x) return; if (x.r === d.why) delete x.r; else x.r = d.why; save(); $$("[data-why]", w).forEach(y => y.setAttribute("aria-pressed", y.dataset.why === x.r)); return; }
+    if ("leave" in d) { lap(); hush(); save(); close(); return render(); }
     if ("play" in d) return play();
-    if (d.opt) return choose(+d.opt);
-    if ("back" in d) { lap(); session.done[session.i] = session.picks[session.i] !== null; session.i--; save(); return question(true); }
+    if (d.opt) return choose(b);
+    if ("skip" in d) return skip();
+    if ("back" in d) { lap(); hush(); if (E.Q[session.items[session.i].id].sec !== "listening") session.done[session.i] = session.picks[session.i] !== null; session.i--; save(); return question(true); }
     if ("next" in d) return next();
   });
-  function choose(o) {
-    if (session.done[session.i] && !isTest(session.type)) return;
-    session.picks[session.i] = o; save();
+  function choose(b) {
+    const box = b.closest(".opts"), n = +box.dataset.n, o = +b.dataset.opt; if (session.done[n] && !isTest(session.type)) return;
+    session.picks[n] = o; save();
     // Update in place so audio, focus and scrolling are not disturbed
-    $$(".opt").forEach(x => x.setAttribute("aria-checked", +x.dataset.opt === o));
-    const n = $("[data-next]"); n.disabled = false; if (n.textContent === "Skip") n.textContent = "Next";
+    $$(".opt", box).forEach(x => x.setAttribute("aria-checked", +x.dataset.opt === o));
+    const go = $("[data-next]"); if (session.type !== "mock") go.disabled = $$(".opts").some(x => session.picks[+x.dataset.n] === null); if (go.textContent === "Skip") go.textContent = "Next";
   }
   document.addEventListener("keydown", e => {
     if (!session || e.metaKey || e.ctrlKey || e.altKey) return;
     const i = "abcd".indexOf(e.key.toLowerCase()), j = "1234".indexOf(e.key), k = i >= 0 ? i : j;
-    if (k >= 0 && e.key.length === 1) { const b = $$(".opt")[k]; if (b && !b.disabled) { b.focus({ preventScroll: true }); choose(+b.dataset.opt); } }
-    if (/^Arrow(Up|Down)$/.test(e.key) && e.target.closest(".opts")) { e.preventDefault(); const l = $$(".opt"), n = l[(l.indexOf(e.target.closest(".opt")) + (e.key === "ArrowDown" ? 1 : 3)) % 4]; n.focus(); choose(+n.dataset.opt); }
+    if (k >= 0 && e.key.length === 1) { const sets = $$(".opts"), b = $$(".opt", e.target.closest(".opts") || sets.find(x => session.picks[+x.dataset.n] === null) || sets[0])[k]; if (b && !b.disabled) { b.focus({ preventScroll: sets.length < 2 }); choose(b); } }
+    if (/^Arrow(Up|Down)$/.test(e.key) && e.target.closest(".opts")) { e.preventDefault(); const l = $$(".opt", e.target.closest(".opts")), n = l[(l.indexOf(e.target.closest(".opt")) + (e.key === "ArrowDown" ? 1 : 3)) % 4]; n.focus(); choose(n); }
     if (e.key === "Enter" && !e.target.closest("button:not(.opt),summary,a,input")) { const b = $("[data-next]"); if (b && !b.disabled) { e.preventDefault(); next(); } }
   });
   function readForm(f) {
@@ -461,6 +554,7 @@
   document.addEventListener("visibilitychange", () => { if (session) { if (document.hidden) { lap(); save(); } else if (!session.done[session.i] || isTest(session.type)) since = Date.now(); } if (!document.hidden && !session && !celebrated && !$("#setup") && !deck) render(); });
 
   function render(keep) {
+    if (!session) hush();
     celebrated = null;
     const [name, id] = location.hash.slice(1).split("/"), p = Object.hasOwn(pages, name) ? name : "today";
     if (keep !== true) deck = null;
@@ -468,7 +562,7 @@
     if (p === "progress") offline(false);
     $$("#nav nav a").forEach(a => a.getAttribute("href") === "#" + p ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   }
-  window.addEventListener("hashchange", () => { if (location.hash === "#main") return; if (session) { lap(); save(); close(); } render(); window.scrollTo(0, 0); });
+  window.addEventListener("hashchange", () => { if (location.hash === "#main") return; if (session) { lap(); hush(); save(); close(); } render(); window.scrollTo(0, 0); });
   render();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => { });
 })();

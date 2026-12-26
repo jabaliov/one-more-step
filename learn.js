@@ -110,13 +110,14 @@ t(["It asks","What to do"],["**Main idea** or best title","Choose what covers ev
 h("Wrong answers often"),
 l("repeat words from the text but change the meaning","use strong words such as always, never, only, all","are true in real life but not in the text","answer a different question")]},
 {id:"listening",title:"How to listen for the answer",sum:"What to do before, during and after a recording.",body:[
-p("Listening is 20% of the exam. You cannot go back as you do in reading, so prepare your mind before the sound begins."),
-l("**Before**: read the question and choices. Guess the place, the people and the topic.","**During**: listen for meaning, not for every word. If you miss a word, let it go and stay with the speaker.","**After**: answer at once, while the voice is still in your memory."),
+p("Listening is 20% of the exam. You hear each recording once, so prepare your mind before the sound begins."),
+p("Test takers report that all the questions of a recording appear before it starts. ETEC does not describe this screen, and older printed guides differ, so follow the instructions you see on the day. The practice here works the same way: read, listen once, answer."),
+l("**Before**: read all the questions of the recording and their choices. Guess the place, the people and the topic.","**During**: listen for meaning, not for every word. If you miss a word, let it go and stay with the speaker.","**After**: choose at once, while the voice is still in your memory. The recording does not come back."),
 h("Listen carefully after these"),
 t(["Signal","What follows"],["but, actually, however, oh wait","The real answer. The first idea was changed."],["so, that’s why","A result or decision"],["first, also, finally","A new point"],["I mean, in other words","The same idea, said more clearly"]),
 h("Common traps"),
 l("Two numbers, days or places are mentioned, but only one answers the question.","A choice repeats a word you heard, with a different meaning.","**Fifteen** and **fifty**: the stress is on the end of fif**teen** and the start of **fif**ty."),
-h("To improve faster"),p("Play a recording once and answer. Play it again while you read the script. Then play it a third time without the script. The third time, you will hear words that were only noise before.")]},
+h("To improve faster"),p("After you check your answers, press **Hear the answer** on the ones you missed and find the words that decided it. Then play the whole recording while you read the script, and once more without the script. The last time, you will hear words that were only noise before.")]},
 {id:"exam-day",title:"Exam day",sum:"What to bring and how to use your time.",body:[
 h("The week before"),l("Take one practice exam, then review only your mistakes.","Read the lesson for your weakest topic again.","Confirm the time, place and accepted ID in your ETEC account. You can change the appointment up to 48 hours before."),
 h("The night before"),l("Prepare your ID and check the route.","Stop studying early and sleep. Sleep is when the brain settles what you learned."),

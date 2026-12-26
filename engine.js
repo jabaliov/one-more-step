@@ -23,7 +23,7 @@
     t.q.forEach((r, j) => {
       const id = gid + "-" + j;
       GROUPS[gid].qs.push(id);
-      Q[id] = { id, sec, level: t.level, topic: sec === "reading" ? "Reading" : "Listening", stem: r[0], opts: r.slice(1, 5), why: r[5], group: gid };
+      Q[id] = { id, sec, level: t.level, topic: sec === "reading" ? "Reading" : "Listening", stem: r[0], opts: r.slice(1, 5), why: r[5], group: gid, at: t.at && t.at[j] };
     });
   }));
 

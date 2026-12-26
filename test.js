@@ -27,6 +27,8 @@ assert.equal(E.streak(D([0, 1, 3, 4]), now), 4); assert.equal(E.streak(D([0, 3, 
 { const s = fresh(); let t = new Date(2026, 0, 1, 22); E.record(s, "g1", false, t); assert.equal(E.dueIds(s, t).length, 0); for (const g of [1, 3, 7]) { t = E.addDays(t, g); assert.equal(E.dueIds(s, t).length, 1); assert(E.record(s, "g1", true, t)); } assert(!s.cards.g1); }
 // Every recording exists, every grammar topic has a lesson and enough questions
 for (const x of LISTENING) assert(require("fs").existsSync(__dirname + "/audio/" + x.file + ".mp3"), x.file);
+// Each listening question knows the words that answer it and when they are spoken
+for (const x of LISTENING) { assert.equal(x.at.length, x.q.length, x.file); const all = x.lines.map(l => l[1]).join(" "); for (const [from, to, words] of x.at) { assert(from >= 0 && to > from + .5 && to - from < 30, x.file); assert(words && all.includes(words), x.file + ": " + words); } }
 for (const t of new Set(GRAMMAR.map(r => r[1]))) { assert(LESSONS.some(l => l.topic === t), t); assert(E.topic(fresh(), t, new Date()).length >= 5, t); }
 { const s = fresh(); let t = new Date(2026, 0, 1, 9); const w = E.wordSet(s, WORDS, t); assert.equal(w.length, 10); w.forEach(x => E.recordWord(s, x[0], true, t)); assert(!E.wordSet(s, WORDS, t).some(x => w.includes(x)));
   for (let i = 0; i < 2; i++) { t = E.addDays(t, 8); E.recordWord(s, w[0][0], true, t); } assert.equal(s.words[w[0][0]].box, 3); E.recordWord(s, w[1][0], false, t); assert(E.wordSet(s, WORDS, t).includes(w[1])); }
