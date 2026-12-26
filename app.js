@@ -20,7 +20,7 @@
     for (const k in d.days || {}) if (isDate(k) && num(d.days[k])) s.days[k] = d.days[k];
     for (const k in d.hist || {}) if (isDate(k) && num(d.hist[k])) s.hist[k] = d.hist[k];
     for (const w of window.WORDS.map(x => x[0]).concat(s.saved)) { const c = d.words && d.words[w]; if (c && num(c.due)) s.words[w] = { box: Math.min(3, Math.max(0, c.box | 0)), due: c.due }; }
-    for (const x of window.LESSONS.concat(window.GUIDES)) if (d.read && d.read[x.id]) s.read[x.id] = 1;
+    for (const x of window.LESSONS.concat(window.GUIDES, window.PARTS)) if (d.read && d.read[x.id]) s.read[x.id] = 1;
     s.tests = (Array.isArray(d.tests) ? d.tests : []).filter(t => t && num(t.t) && num(t.right) && num(t.n)).map(t => ({ t: t.t, type: t.type === "mock" ? "mock" : "place", right: t.right, n: t.n, score: num(t.score) ? t.score : 0 }));
     const a = d.active;
     if (a && TYPES[a.type] && Array.isArray(a.items) && a.items.length && a.items.every(i => i && E.Q[i.id] && Array.isArray(i.ord) && i.ord.slice().sort().join() === "0,1,2,3") && Array.isArray(a.picks))
@@ -100,13 +100,14 @@
       <section class="lead"><h2>Practice exam</h2><p>About 50 questions in the real proportions, with charts and sentence order, 60 minutes, no answers until the end. Each recording plays once, and the result lets you hear where the answers were. ETEC does not publish its timing, so the 60 minutes is this site’s own pace.</p><button class="btn" data-start="mock">Start the practice exam</button></section></div>`;
     },
     learn(id) {
-      const L = window.LESSONS, G = window.GUIDES, x = L.concat(G).find(y => y.id === id);
+      const L = window.LESSONS, G = window.GUIDES, x = L.concat(G).find(y => y.id === id), part = window.PARTS.find(y => y.id === id);
       if (id === "words") return words();
+      if (part) return partPage(part);
       if (x) {
         const i = L.indexOf(x), nx = L[i + 1], tp = i >= 0 && E.topics(S).find(y => y.topic === x.topic);
         if (!S.read[x.id]) { S.read[x.id] = 1; save(); }
-        return `<a class="back" href="#learn">All lessons</a><h1>${esc(x.topic || x.title)}</h1><p class="intro">${esc(x.sum)}${tp ? ` You have answered ${tp.ok} of ${tp.n} correctly so far.` : ""}</p>${watch(x.id)}${i >= 0 ? arab(window.AR.lessons[x.id]) : ""}<article class="lesson">${blocks(x.body)}</article>
-        <div class="acts">${i >= 0 ? `<button class="btn big" data-topic="${esc(x.topic)}">Practice this topic</button>${nx ? `<a class="btn plain" href="#learn/${nx.id}">Next lesson: ${esc(nx.topic)}</a>` : ""}` : `<a class="btn big" href="#practice">Go to Practice</a>`}</div>`;
+        return `<a class="back" href="#learn">All lessons</a><h1>${esc(x.topic || x.title)}</h1><p class="intro">${esc(x.sum)}${tp ? ` You have answered ${tp.ok} of ${tp.n} correctly so far.` : ""}</p>${watch(x.id)}${i >= 0 ? arab(window.AR.lessons[x.id]) : ""}<article class="lesson">${blocks(x.body)}</article>${inside(x.id)}
+        <div class="acts">${i >= 0 ? `<button class="btn big" data-topic="${esc(x.topic)}">${partsOf(x.id).length ? "Practice all of them mixed" : "Practice this topic"}</button>${nx ? `<a class="btn plain" href="#learn/${nx.id}">Next lesson: ${esc(nx.topic)}</a>` : ""}` : `<a class="btn big" href="#practice">Go to Practice</a>`}</div>`;
       }
       const weak = E.topics(S).find(y => y.ok / y.n < .7 && lessonFor(y.topic)), n = L.filter(y => S.read[y.id]).length, known = Object.values(S.words).filter(c => c.box >= 3).length;
       const li = (y, name) => `<li><a href="#learn/${y.id}"><span><b>${esc(name)}</b><small>${esc(y.sum)}</small></span>${S.read[y.id] ? `<em>Read</em>` : ""}</a></li>`;
@@ -156,8 +157,9 @@
     }
   };
   const rich = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const ruleFor = q => window.PARTS.find(x => x.id === q.part) || lessonFor(q.topic);
   const lessonFor = topic => window.LESSONS.find(x => x.topic === topic);
-  const blocks = body => body.map(([k, a, b]) => k === "p" ? `<p>${rich(a)}</p>` : k === "h" ? `<h2>${rich(a)}</h2>` : k === "l" ? `<ul>${a.map(x => `<li>${rich(x)}</li>`).join("")}</ul>`
+  const blocks = body => body.map(([k, a, b]) => k === "v" ? watch(a) : k === "p" ? `<p>${rich(a)}</p>` : k === "h" ? `<h2>${rich(a)}</h2>` : k === "l" ? `<ul>${a.map(x => `<li>${rich(x)}</li>`).join("")}</ul>`
     : k === "t" ? `<div class="scroll" tabindex="0" role="region" aria-label="Table"><table><thead><tr>${a.map(x => `<th>${rich(x)}</th>`).join("")}</tr></thead><tbody>${b.map(r => `<tr>${r.map(x => `<td>${rich(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`
     : `<h2>Common mistakes</h2><ul class="fix">${a.map(r => `<li><p class="no"><span class="sr">Wrong: </span>${rich(r[0])}</p><p class="yes"><span class="sr">Right: </span>${rich(r[1])}</p><p class="note">${rich(r[2])}</p></li>`).join("")}</ul>`).join("");
   function tip() {
@@ -184,6 +186,15 @@
     if (navigator.onLine === false) return fail();
     box.innerHTML = (v.kind === "file" ? `<video controls playsinline autoplay tabindex="0" aria-label="Video for this lesson" src="${esc(v.src)}"></video>` : `<iframe src="${esc(v.src)}" title="Video for this lesson" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`) + `<p class="note">Video: ${open}</p>`;
     const x = box.firstChild; if (v.kind === "file") x.onerror = fail; x.focus();
+  }
+  // Pages inside a lesson: one difference each, then a few questions about it
+  const partsOf = id => window.PARTS.filter(y => y.of === id);
+  const inside = id => { const l = partsOf(id); return l.length ? `<section class="parts"><h2>Go through them one by one</h2><p>If this table is enough for you, go straight to the questions. If not, take these ${l.length} pages in order.</p><ul class="list">${l.map(y => `<li><a href="#learn/${y.id}"><span><b>${esc(y.title)}</b><small>${esc(y.sum)}</small></span>${S.read[y.id] ? "<em>Read</em>" : ""}</a></li>`).join("")}</ul></section>` : ""; };
+  function partPage(x) {
+    const l = partsOf(x.of), i = l.indexOf(x), nx = l[i + 1], up = window.LESSONS.find(y => y.id === x.of);
+    if (!S.read[x.id]) { S.read[x.id] = 1; save(); }
+    return `<a class="back" href="#learn/${up.id}">${esc(up.topic)}</a><h1>${esc(x.title)}</h1><p class="intro">Page ${i + 1} of ${l.length}. ${esc(x.sum)}</p><article class="lesson">${blocks(x.body)}</article>${arab(window.AR.lessons[x.id])}
+      <div class="acts"><button class="btn big" data-topic="${esc(x.id)}">Practice this difference</button>${nx ? `<a class="btn plain" href="#learn/${nx.id}">Next page: ${esc(nx.title.split(":")[0])}</a>` : `<button class="btn plain" data-topic="${esc(up.topic)}">Practice all of them mixed</button>`}</div>`;
   }
   function words() {
     if (!deck) deck = { list: E.wordSet(S, cards(), new Date()), i: 0, open: false, knew: 0 };
@@ -320,7 +331,7 @@
     <div class="work">${left}<div class="ask"><h1 id="stem">${esc(q.stem).replace("____", `<span class="gap"><span class="sr">blank</span></span>`)}</h1>
       ${q.lines ? lines(q) : ""}
       ${choices(a.i, "stem", done)}
-      ${done ? `${verdict(q, pick)}${pick !== 0 && lessonFor(q.topic) ? `<details class="rule"><summary>Read the rule: ${esc(q.topic)}</summary>${arab(window.AR.lessons[lessonFor(q.topic).id])}${blocks(lessonFor(q.topic).body)}</details>` : ""}` : ""}
+      ${done ? `${verdict(q, pick)}${pick !== 0 && ruleFor(q) ? `<details class="rule"><summary>Read the rule: ${esc(ruleFor(q).topic || ruleFor(q).title)}</summary>${arab(window.AR.lessons[ruleFor(q).id])}${blocks(ruleFor(q).body.filter(b => b[0] !== "v"))}</details>` : ""}` : ""}
       <div class="acts">${test && a.i ? `<button class="btn plain" data-back>Back</button>` : ""}<button class="btn big" data-next ${pick === null && a.type !== "mock" ? "disabled" : ""}>${!test && !done ? "Check" : a.i === a.items.length - 1 ? "Finish" : pick === null && a.type === "mock" ? "Skip" : "Next"}</button></div></div></div></div>`;
     if (top) since = done ? 0 : Date.now();
     if (session.ends || a.type === "speed") tick();

@@ -1,5 +1,5 @@
 // Keeps the site working without internet. Raise V together with every ?v= in index.html.
-const V = 7, SHELL = "one-more-step-v" + V, SOUNDS = "one-more-step-audio", FONTS = "one-more-step-fonts";
+const V = 8, SHELL = "one-more-step-v" + V, SOUNDS = "one-more-step-audio", FONTS = "one-more-step-fonts";
 const FILES = ["./", "videos.js", "manifest.webmanifest", "icon.svg", ...["style.css", "grammar.js", "passages.js", "listening.js", "learn.js", "arabic.js", "engine.js", "app.js"].map(f => f + "?v=" + V)];
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES.map(f => new Request(f, { cache: "reload" }))))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith("one-more-step-v") && n !== SHELL).map(n => caches.delete(n)))).then(() => clients.claim())));

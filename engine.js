@@ -15,7 +15,7 @@
   const Q = {}, GROUPS = {};
   root.GRAMMAR.forEach((r, i) => {
     const id = "g" + i;
-    Q[id] = { id, sec: "grammar", level: r[0], topic: r[1], stem: r[2], opts: r.slice(3, 7), why: r[7], lines: r[8] };
+    Q[id] = { id, sec: "grammar", level: r[0], topic: r[1], stem: r[2], opts: r.slice(3, 7), why: r[7], lines: Array.isArray(r[8]) ? r[8] : undefined, part: typeof r[8] === "string" ? r[8] : undefined };
   });
   [["reading", root.READING, "r"], ["listening", root.LISTENING, "a"]].forEach(([sec, list, p]) => list.forEach((t, i) => {
     const gid = p + i;
@@ -177,7 +177,7 @@
     const t = now.getTime(), ids = [], none = new Set();
     const kinds = { 2: "Sentence order", 3: "Punctuation", 4: "Sentence order", 5: "Punctuation" }, others = new Set(grammar.filter(q => Object.values(kinds).includes(q.topic)).map(q => q.id));
     for (let l = 1; l <= 5; l++) { if (kinds[l]) ids.push(...pickGrammar(state, est, 1, none, t, l, kinds[l])); ids.push(...pickGrammar(state, est, kinds[l] ? 3 : 4, others, t, l)); }
-    const charts = [rnd([1, 2, 3]), rnd([3, 4, 5])].flatMap((l, i, a) => pickGroups(state, est, "reading", 2, t, l, true).slice(i && a[0] === l ? 1 : 0).slice(0, 1));
+    const charts = [rnd([1, 2, 3]), rnd([3, 4, 5])].reduce((c, l) => c.concat(pickGroups(state, est, "reading", 2, t, l, true).filter(g => !c.includes(g)).slice(0, 1)), []);
     const want = 20 - charts.flatMap(g => g.qs).length, sizes = g => g.qs.length;
     // One text for each step from 2 to 5. Fresh texts come first; among those, the sizes that come closest to twenty.
     let best = null, cost = Infinity;
@@ -195,8 +195,11 @@
     const ids = sec === "grammar" ? pickGrammar(state, est, 10, new Set(), t, level) : pickGroups(state, est, sec, sec === "reading" ? 1 : 2, t, level).concat(sec === "reading" ? pickGroups(state, est, sec, 1, t, level, true) : []).flatMap(g => g.qs);
     return ids.map(item);
   }
+  // "name" is a topic or one of its pages. A topic with pages gives the same number from each page, mixed together.
   function topic(state, name, now) {
-    return rank(grammar.filter(q => q.topic === name), q => q.id, state, 1, now.getTime()).slice(0, 10).map(q => item(q.id));
+    const best = (l, n) => rank(l, q => q.id, state, 1, now.getTime()).slice(0, n), all = grammar.filter(q => q.topic === name), parts = [...new Set(all.map(q => q.part))].filter(Boolean);
+    if (!all.length) return best(grammar.filter(q => q.part === name), 6).map(q => item(q.id));
+    return (parts.length ? shuffle(parts.flatMap(p => best(all.filter(q => q.part === p), Math.ceil(10 / parts.length)))) : best(all, 10)).map(q => item(q.id));
   }
   // Words use the same gaps as missed questions; a word known three times is learned.
   function wordSet(state, words, now) {

@@ -45,6 +45,10 @@ for (const t of new Set(GRAMMAR.map(r => r[1]))) { assert(LESSONS.some(l => l.to
   const n = fresh(); n.real = [{ t: +t0, score: 81 }]; assert(Math.abs(E.estimate(n).score - 81) <= 1); assert.equal(E.estimate(n).shift, 0); }
 // Pace and reasons only count what was recorded
 { const s = fresh(), t0 = new Date(2026, 0, 1); for (let i = 0; i < 12; i++) E.record(s, "g" + i, true, t0, 20 + i); assert.equal(E.pace(s).grammar, 26); assert(!E.pace(s).reading); s.answers[0].r = "w"; assert.deepEqual(E.reasons(s), { r: 0, w: 1, h: 0, n: 1 }); assert.equal(E.speed(s, E.estimate(s), t0).length, 10); }
+// Pages inside a lesson have their own questions, and the topic mixes all of them
+{ const now = new Date(2026, 0, 1); for (const x of PARTS) { const up = LESSONS.find(l => l.id === x.of), l = E.topic(fresh(), x.id, now).map(i => E.Q[i.id]); assert(AR.lessons[x.id], x.id); assert.equal(l.length, 6, x.id); assert(l.every(q => q.part === x.id && q.topic === up.topic), x.id); assert(Object.values(E.Q).filter(q => q.part === x.id).length >= 10, x.id); }
+  for (const q of Object.values(E.Q)) if (PARTS.some(x => LESSONS.find(l => l.id === x.of).topic === q.topic)) assert(PARTS.some(x => x.id === q.part), q.id);
+  const mix = E.topic(fresh(), "Tenses", now).map(i => E.Q[i.id].part); assert.equal(mix.length, 10); for (const x of PARTS) assert.equal(mix.filter(p => p === x.id).length, 2, x.id); assert.equal(E.topic(fresh(), "Passive", now).length, 10); }
 // Arabic help is complete, and offline file versions match the page
 for (const l of LESSONS) assert(AR.lessons[l.id], l.id);
 for (const w of WORDS) assert(AR.words[w[0]], w[0]);
@@ -52,7 +56,7 @@ for (const w in GLOSS) assert(GLOSS[w][0] && GLOSS[w][1] && /^[a-z]+$/.test(w), 
 { const fs = require("fs"), html = fs.readFileSync(__dirname + "/index.html", "utf8"), sw = fs.readFileSync(__dirname + "/sw.js", "utf8"), v = /const V = (\d+)/.exec(sw)[1];
   for (const m of html.matchAll(/"([a-z]+\.(?:js|css))(\?v=\d+)?"/g)) { if (m[1] === "videos.js") assert(!m[2], "videos.js has no version, so a new link shows at once"); else assert.equal(m[2], "?v=" + v, m[1]); assert(sw.includes('"' + m[1] + '"'), m[1] + " missing in sw.js"); } }
 // Every page in Learn has a line in videos.js, and every link can be played
-{ require("./videos.js"); const ids = [...LESSONS, ...GUIDES].map(x => x.id).concat("words"); assert.deepEqual(Object.keys(VIDEOS).sort(), ids.sort());
+{ require("./videos.js"); const ids = [...LESSONS, ...GUIDES].map(x => x.id).concat("words", PARTS.flatMap(x => x.body.filter(b => b[0] === "v").map(b => b[1]))); assert.deepEqual(Object.keys(VIDEOS).sort(), ids.sort());
   for (const k in VIDEOS) if (VIDEOS[k]) assert(E.video(VIDEOS[k]), "videos.js: the link for " + k + " is not a full https address");
   const s = l => (E.video(l) || {}).src, y = "https://www.youtube-nocookie.com/embed/DsJ6bMBLUs8?autoplay=1&playsinline=1&rel=0";
   for (const l of ["https://www.youtube.com/watch?v=DsJ6bMBLUs8&list=x", "https://youtu.be/DsJ6bMBLUs8?si=abc", "https://m.youtube.com/watch?v=DsJ6bMBLUs8", "https://www.youtube.com/shorts/DsJ6bMBLUs8", " https://www.youtube.com/embed/DsJ6bMBLUs8 "]) assert.equal(s(l), y, l);

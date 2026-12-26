@@ -1,7 +1,7 @@
 // Lessons and guides. Blocks: ["p", text] ["h", heading] ["l", [items]] ["t", [header], [rows]] ["m", [[wrong, right, why]]]
-// **bold** is the only markup.
+// ["v", name] is a video from videos.js. **bold** is the only markup.
 (function () {
-const p = t => ["p", t], h = t => ["h", t], l = (...i) => ["l", i], t = (head, ...rows) => ["t", head, rows], m = (...r) => ["m", r];
+const p = t => ["p", t], h = t => ["h", t], l = (...i) => ["l", i], t = (head, ...rows) => ["t", head, rows], m = (...r) => ["m", r], v = id => ["v", id];
 window.LESSONS = [
 {id:"tenses",topic:"Tenses",level:1,sum:"Choose the verb form that matches the time.",body:[
 p("Look for the time words first. In most tense questions they give you the answer before you read the choices."),
@@ -13,6 +13,8 @@ t(["Tense","Form","Use it for","Signal words"],
 ["Present perfect","has worked","A past action that matters now","since, for, already, yet"],
 ["Present perfect continuous","has been working","Began in the past, still going","for three hours, all day"],
 ["Past perfect","had worked","The earlier of two past actions","by the time, before"],
+["Future with will","will work","Promises, quick decisions, opinions about the future","tomorrow, I think"],
+["Future with going to","is going to work","Plans, and what we can see coming","next week, look!"],
 ["Future perfect","will have worked","Finished before a future point","by next June"]),
 h("Since or for"),p("**Since** goes with a starting point: since 2015, since Monday. **For** goes with a length: for three years, for an hour."),
 m(["I have seen him yesterday.","I **saw** him yesterday.","A finished time cannot go with the present perfect."],["When we arrived, the film started an hour ago.","When we arrived, the film **had started**.","The film started first, so it takes the past perfect."])]},
@@ -107,6 +109,48 @@ h("A quick way to answer"),l("Choose the first sentence and remove the answers t
 t(["Mark","Use it","Example"],["Comma","In a list, after an opening clause, around added information","When he came**,** we ate."],["Apostrophe","For possession and short forms","my sister**’s** car, it**’s** late"],["Semicolon","Between two complete sentences","It was late**;** we left."],["Colon","Before a list or explanation, after a complete sentence","I need two things**:** time and money."],["Capital letter","Names, days, months, languages, first words","**S**he speaks **A**rabic."]),
 l("**One owner**: the girl’s bag. **Several owners**: the girls’ bags.","**Its** shows possession. **It’s** means “it is” or “it has”.","**However** between two sentences: semicolon or period before it, comma after it.","**Who** clauses: with commas when the information is extra; without commas when it tells us which person."),
 m(["It was late, we went home.","It was late**, so** we went home.","A comma alone cannot join two sentences."],["The dog hurt it’s leg.","The dog hurt **its** leg.","Possession: no apostrophe."],["He asked where I lived?","He asked where I lived**.**","This is a statement, not a direct question."])]}
+];
+
+// Pages inside a lesson. "of" is the lesson they belong to.
+window.PARTS = [
+{id:"tense-present",of:"tenses",title:"Present: I work or I am working",sum:"A habit, or something happening now?",body:[
+t(["Sentence","Meaning"],["I **work** in Jeddah.","My job is there. It is true in general."],["I **am working** at home today.","It is happening now, or only for a while."]),
+v("tense-present"),
+h("Present simple: work, works"),l("**Habits**: She **visits** her aunt every Friday.","**Facts**: Water **boils** at 100 degrees.","**Signal words**: always, usually, often, every day.","He, she and it take **-s**. Questions and negatives use do or does: **Does** he **work**?"),
+h("Present continuous: am, is, are + -ing"),l("**Now**: Be quiet, the baby **is sleeping**.","**Temporary**: He **is staying** with a friend this week.","**Signal words**: now, at the moment, look, listen, this week."),
+h("Verbs that stay simple"),p("Some verbs describe a state, not an action: **know, understand, want, need, like, believe, belong, seem**. Say I **know**, not I am knowing."),
+m(["I am knowing the answer.","I **know** the answer.","“Know” is a state."],["Listen! Someone sings.","Listen! Someone **is singing**.","It is happening as we speak."])]},
+{id:"tense-past",of:"tenses",title:"Past: I worked or I was working",sum:"A finished action, or one that was in progress?",body:[
+t(["Sentence","Meaning"],["When she arrived, we **ate**.","First she arrived. Then we ate."],["When she arrived, we **were eating**.","We had started before she came and were still eating."]),
+v("tense-past"),
+h("Past simple: worked, went"),l("**Finished time**: I **saw** him yesterday.","**Actions in order**: He **stood** up, **took** his bag and **left**.","**Signal words**: yesterday, last week, ago, in 2019.","After did, use the plain verb: **Did** you **see** it?"),
+h("Past continuous: was, were + -ing"),l("**In progress at a moment**: At nine I **was reading**.","**The longer action**: I **was cooking** when the phone rang.","**Signal words**: while, at that moment, all evening."),
+p("In one sentence, the long action takes was or were + -ing, and the short one that interrupts it takes the past simple."),
+m(["Did you went to school?","Did you **go** to school?","“Did” already shows the past."],["While I cooked, the phone was ringing once.","While I **was cooking**, the phone **rang**.","Cooking is the long action; the ring is the short one."])]},
+{id:"tense-perfect",of:"tenses",title:"Present perfect: I have seen or I saw",sum:"Is the time finished, or does it reach until now?",body:[
+t(["Sentence","Meaning"],["I **saw** that film last week.","The time is finished and we know when."],["I **have seen** that film.","It happened before now. When is not important."]),
+v("tense-perfect"),
+h("Present perfect: have, has + past participle"),l("**Experience**: **Have** you ever **been** to Abha?","**Result now**: I **have lost** my key, so I can’t get in.","**Until now**: She **has lived** here since 2015.","**Signal words**: ever, never, already, just, yet, since, for."),
+p("**Yesterday, ago, last week** and **in 2019** name a finished time. They always take the past simple."),
+h("Since or for"),p("**Since** goes with a starting point: since Monday. **For** goes with a length: for three days."),
+h("Have done or have been doing"),l("**The result**: I **have written** three letters.","**The activity**: I **have been writing** all morning."),
+v("tense-perfect-continuous"),
+m(["I have seen him yesterday.","I **saw** him yesterday.","A finished time cannot go with the present perfect."],["I am here since two hours.","I **have been** here **for** two hours.","It began in the past and continues, and “two hours” is a length."])]},
+{id:"tense-past-perfect",of:"tenses",title:"Past perfect: which came first?",sum:"Two actions in the past, one before the other.",body:[
+t(["Sentence","Meaning"],["When we arrived, the film **started**.","We arrived, and then it started."],["When we arrived, the film **had started**.","It started first. We were late."]),
+v("tense-past-perfect"),
+h("Past perfect: had + past participle"),l("Use it for the **earlier** of two past actions. The later one takes the past simple.","I **was** hungry because I **hadn’t eaten**.","**Signal words**: by the time, before, after, already, because.","For an activity that continued up to a past moment, use **had been** + -ing: They **had been waiting** for an hour when the bus came."),
+h("When you do not need it"),p("If the sentence tells the actions in the order they happened, the past simple is enough: He **locked** the door and **left**."),
+h("Hard questions"),p("After **hardly** or **no sooner** at the beginning, **had** comes before the subject: Hardly **had** I sat down when the bell rang."),
+m(["By the time we arrived, they have left.","By the time we arrived, they **had left**.","The story is in the past, so “have” becomes “had”."],["Yesterday I had gone to the market.","Yesterday I **went** to the market.","There is only one action, so nothing is earlier than anything else."])]},
+{id:"tense-future",of:"tenses",title:"Future: will, going to, will have done",sum:"A decision now, a plan, or something finished by then?",body:[
+t(["Sentence","Meaning"],["I**’ll help** you.","I am deciding now."],["I**’m going to help** him tomorrow.","I decided before. It is my plan."],["I **will have finished** by six.","At six it will already be done."]),
+v("tense-future"),
+h("Will or going to"),l("**Will**: a promise, a quick decision, or an opinion: I think she **will win**.","**Going to**: a plan, or something we can see coming: Look at the clouds. It**’s going to rain**.","**Arrangement**: when tickets or times are fixed, the present continuous also works: We**’re flying** on Sunday."),
+h("At a moment, or before it"),l("**Will be** + -ing: in progress at a future moment. At this time tomorrow we **will be flying**.","**Will have** + past participle: finished before a future moment. By June she **will have graduated**.","**Signal words**: by next year, by the time, by then."),
+v("tense-future-perfect"),
+h("After when, before and until"),p("Use the present, not will: I’ll call you when I **get** home."),
+m(["I’ll tell him when he will come.","I’ll tell him when he **comes**.","No “will” straight after “when” in this meaning."],["By next June, I will work here for ten years.","By next June, I **will have worked** here for ten years.","“By” with a future point and a length of time needs will have."])]}
 ];
 
 window.GUIDES = [
